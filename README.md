@@ -49,11 +49,13 @@ pnpm dev
 
 ```bash
 pnpm check
+pnpm test:e2e
+pnpm test:visual
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-> For full prerequisites, debugging instructions, and troubleshooting, see [docs/dev-setup.md](docs/dev-setup.md).
+> For full prerequisites, debugging instructions, keyboard shortcuts, and troubleshooting, see [docs/dev-setup.md](docs/dev-setup.md), [docs/shortcuts.md](docs/shortcuts.md), and [docs/lessons-learned.md](docs/lessons-learned.md).
 
 ## License
 
