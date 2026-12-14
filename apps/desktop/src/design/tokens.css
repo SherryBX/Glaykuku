@@ -1,0 +1,195 @@
+/*
+ * Glaykuku Design Tokens
+ * Single source of truth aligned with docs/01-design-spec.md (§1, §2, §3, §6).
+ * Dark theme is default on :root; light theme overrides under [data-theme='light'].
+ */
+
+:root {
+  /* §1 Bar geometry (logical pixels) */
+  --gk-bar-width: 680px;
+  --gk-bar-height: 56px;
+  --gk-bar-radius: 12px;
+  --gk-bar-pad-left: 18px;
+  --gk-bar-pad-right: 11px;
+  --gk-bar-gap: 14px;
+  --gk-icon-search: 19px;
+  --gk-icon-search-stroke: 1.85;
+  --gk-avatar-size: 34px;
+  --gk-control-radius: 4px;
+  --gk-chip-radius: 6px;
+  --gk-flyout-radius: 12px;
+
+  /* Window outer shadow margins */
+  --gk-margin-x: 40px;
+  --gk-margin-top: 24px;
+  --gk-margin-bottom: 56px;
+
+  /* §2 Typography */
+  --gk-font-display:
+    'Segoe UI Variable Display', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --gk-font-text:
+    'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --gk-font-small:
+    'Segoe UI Variable Small', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', sans-serif;
+  --gk-font-size-input: 17px;
+  --gk-font-weight-input: 400;
+  --gk-letter-spacing-input: -0.01em;
+  --gk-font-size-chip-title: 13px;
+  --gk-font-weight-chip-title: 500;
+  --gk-font-size-chip-sub: 12px;
+  --gk-font-weight-chip-sub: 400;
+
+  /* §3.1 Dark theme (default) */
+  --gk-text-primary: rgba(248, 250, 252, 0.96);
+  --gk-text-placeholder: rgba(248, 250, 252, 0.62);
+  --gk-text-ghost: rgba(248, 250, 252, 0.38);
+  --gk-text-chip-title: rgba(248, 250, 252, 0.92);
+  --gk-text-chip-sub: rgba(203, 213, 225, 0.66);
+  --gk-icon-color: rgba(248, 250, 252, 0.84);
+
+  --gk-tint: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 35%,
+    rgba(15, 23, 42, 0.36) 75%,
+    rgba(10, 16, 30, 0.48) 100%
+  );
+  --gk-backdrop: blur(42px) saturate(190%) brightness(1.08);
+  --gk-rim: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.48) 0%,
+    rgba(186, 230, 253, 0.24) 26%,
+    rgba(255, 255, 255, 0.09) 62%,
+    rgba(147, 197, 253, 0.22) 100%
+  );
+  --gk-rim-solid: rgba(255, 255, 255, 0.16);
+  --gk-inner-highlight:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.28), inset 0 -1px 1px rgba(125, 211, 252, 0.12);
+  --gk-sheen: radial-gradient(
+    ellipse 70% 110% at 24% -20%,
+    rgba(255, 255, 255, 0.14),
+    transparent 75%
+  );
+  --gk-noise-opacity: 0.04;
+  --gk-shadow:
+    0 34px 74px -10px rgba(0, 0, 0, 0.72), 0 14px 32px -6px rgba(0, 0, 0, 0.48),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  --gk-solid-bg: #1c2333;
+  --gk-surface-chip: rgba(255, 255, 255, 0.08);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.12);
+  --gk-surface-flyout: rgba(20, 26, 40, 0.92);
+  --gk-accent: #60cdff;
+  --gk-danger: #ff99a4;
+  --gk-focus-ring: 0 0 0 2px var(--gk-accent);
+
+  /* §6 Motion */
+  --gk-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --gk-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --gk-duration-show: 140ms;
+  --gk-duration-hide: 90ms;
+  --gk-duration-chip: 120ms;
+  --gk-duration-flyout: 160ms;
+  --gk-caret-period: 530ms;
+}
+
+/* §3.2 Light theme */
+[data-theme='light'] {
+  --gk-text-primary: rgba(15, 23, 42, 0.92);
+  --gk-text-placeholder: rgba(15, 23, 42, 0.55);
+  --gk-text-ghost: rgba(15, 23, 42, 0.36);
+  --gk-text-chip-title: rgba(15, 23, 42, 0.9);
+  --gk-text-chip-sub: rgba(51, 65, 85, 0.72);
+  --gk-icon-color: rgba(15, 23, 42, 0.78);
+
+  --gk-tint: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.46) 65%,
+    rgba(241, 245, 249, 0.58) 100%
+  );
+  --gk-rim: linear-gradient(168deg, rgba(255, 255, 255, 0.9) 0%, rgba(148, 163, 184, 0.25) 100%);
+  --gk-rim-solid: rgba(15, 23, 42, 0.14);
+  --gk-inner-highlight:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.72), inset 0 -1px 1px rgba(148, 163, 184, 0.18);
+  --gk-sheen: radial-gradient(
+    ellipse 70% 110% at 24% -20%,
+    rgba(255, 255, 255, 0.36),
+    transparent 75%
+  );
+  --gk-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.22), 0 6px 14px -4px rgba(15, 23, 42, 0.12);
+  --gk-solid-bg: #f3f5f8;
+  --gk-surface-chip: rgba(15, 23, 42, 0.06);
+  --gk-surface-chip-hover: rgba(15, 23, 42, 0.1);
+  --gk-surface-flyout: rgba(248, 250, 252, 0.94);
+  --gk-accent: #005fb8;
+}
+
+/* §3.3 Solid fallback (reduced transparency / RDP / battery saver) */
+[data-reduced-transparency='true'] {
+  --gk-tint: var(--gk-solid-bg);
+  --gk-backdrop: none;
+  --gk-sheen: none;
+  --gk-noise-opacity: 0;
+}
+
+/* §3.3 High contrast */
+[data-high-contrast='true'] {
+  --gk-tint: Canvas;
+  --gk-solid-bg: Canvas;
+  --gk-backdrop: none;
+  --gk-sheen: none;
+  --gk-noise-opacity: 0;
+  --gk-shadow: none;
+  --gk-inner-highlight: none;
+  --gk-rim: CanvasText;
+  --gk-rim-solid: CanvasText;
+  --gk-text-primary: CanvasText;
+  --gk-text-placeholder: GrayText;
+  --gk-text-ghost: GrayText;
+  --gk-text-chip-title: CanvasText;
+  --gk-text-chip-sub: CanvasText;
+  --gk-icon-color: CanvasText;
+  --gk-surface-chip: Canvas;
+  --gk-surface-flyout: Canvas;
+  --gk-accent: Highlight;
+}
+
+@media (forced-colors: active) {
+  :root {
+    --gk-tint: Canvas;
+    --gk-solid-bg: Canvas;
+    --gk-backdrop: none;
+    --gk-sheen: none;
+    --gk-noise-opacity: 0;
+    --gk-shadow: none;
+    --gk-inner-highlight: none;
+    --gk-rim: CanvasText;
+    --gk-rim-solid: CanvasText;
+    --gk-text-primary: CanvasText;
+    --gk-text-placeholder: GrayText;
+    --gk-text-ghost: GrayText;
+    --gk-text-chip-title: CanvasText;
+    --gk-text-chip-sub: CanvasText;
+    --gk-icon-color: CanvasText;
+    --gk-surface-chip: Canvas;
+    --gk-surface-flyout: Canvas;
+    --gk-accent: Highlight;
+  }
+}
+
+/* §6 Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gk-duration-show: 0ms;
+    --gk-duration-hide: 0ms;
+    --gk-duration-chip: 0ms;
+    --gk-duration-flyout: 0ms;
+  }
+}
+
+[data-reduced-motion='true'] {
+  --gk-duration-show: 0ms;
+  --gk-duration-hide: 0ms;
+  --gk-duration-chip: 0ms;
+  --gk-duration-flyout: 0ms;
+}

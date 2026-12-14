@@ -1,3 +1,5 @@
+@import './design/tokens.css';
+
 html,
 body,
 #root {
@@ -7,11 +9,11 @@ body,
   height: 100%;
   overflow: hidden;
   background: transparent;
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  font-family: var(--gk-font-text);
   user-select: none;
 }
 
-.gk-placeholder-stage {
+.gk-stage {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -20,16 +22,42 @@ body,
   background: transparent;
 }
 
-.gk-placeholder-bar {
+.gk-bar {
   display: flex;
   align-items: center;
-  width: 680px;
-  height: 56px;
-  padding: 0 18px;
+  gap: var(--gk-bar-gap);
+  width: var(--gk-bar-width);
+  height: var(--gk-bar-height);
+  padding-left: var(--gk-bar-pad-left);
+  padding-right: var(--gk-bar-pad-right);
   box-sizing: border-box;
-  border-radius: 12px;
-  background: rgba(32, 32, 34, 0.82);
-  color: rgba(255, 255, 255, 0.94);
-  font-size: 16px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  border-radius: var(--gk-bar-radius);
+  background: var(--gk-tint);
+  box-shadow: var(--gk-inner-highlight), var(--gk-shadow);
+}
+
+.gk-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--gk-text-primary);
+  caret-color: var(--gk-accent);
+  font-family: var(--gk-font-display);
+  font-size: var(--gk-font-size-input);
+  font-weight: var(--gk-font-weight-input);
+  letter-spacing: var(--gk-letter-spacing-input);
+}
+
+.gk-search-input::placeholder {
+  color: var(--gk-text-placeholder);
+}
+
+.gk-settings-root {
+  padding: var(--gk-bar-pad-left);
+  color: var(--gk-text-primary);
+  background: var(--gk-solid-bg);
+  min-height: 100vh;
+  box-sizing: border-box;
 }
