@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { notifyBarReady } from '../ipc/client';
 import { BarShell } from './BarShell';
+import { SearchIcon } from './SearchIcon';
 import { SearchInput } from './SearchInput';
 import { useBarLifecycle } from './useBarLifecycle';
 
@@ -21,7 +22,7 @@ export function BarApp() {
   }, []);
 
   return (
-    <BarShell>
+    <BarShell leftSlot={<SearchIcon />}>
       <SearchInput inputRef={inputRef} />
     </BarShell>
   );

@@ -1,0 +1,43 @@
+.icon {
+  position: relative;
+  z-index: 4;
+  width: var(--gk-icon-search);
+  height: var(--gk-icon-search);
+  flex-shrink: 0;
+  color: var(--gk-icon-color);
+  filter: var(--gk-icon-drop-shadow);
+  display: block;
+}
+
+.spinnerWrap {
+  position: relative;
+  z-index: 4;
+  width: var(--gk-icon-search);
+  height: var(--gk-icon-search);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spinner {
+  width: var(--gk-spinner-size);
+  height: var(--gk-spinner-size);
+  color: var(--gk-accent);
+  animation: gkSpin 0.8s linear infinite;
+}
+
+@keyframes gkSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
