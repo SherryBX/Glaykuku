@@ -39,10 +39,14 @@
   --gk-font-size-input: 17px;
   --gk-font-weight-input: 400;
   --gk-letter-spacing-input: -0.01em;
+  --gk-line-height-input: 1.35;
+  --gk-font-feature-input: 'kern' 1, 'liga' 1;
+  --gk-font-feature-numeric: 'tnum' 1, 'lnum' 1;
   --gk-font-size-chip-title: 13px;
   --gk-font-weight-chip-title: 500;
   --gk-font-size-chip-sub: 12px;
   --gk-font-weight-chip-sub: 400;
+  --gk-line-height-chip: 1.25;
 
   /* §3.1 Dark theme (default) */
   --gk-text-primary: rgba(248, 250, 252, 0.96);

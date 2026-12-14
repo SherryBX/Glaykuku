@@ -28,9 +28,16 @@ body,
   font-family: var(--gk-font-display);
   font-size: var(--gk-font-size-input);
   font-weight: var(--gk-font-weight-input);
+  font-optical-sizing: auto;
+  font-feature-settings: var(--gk-font-feature-input);
   letter-spacing: var(--gk-letter-spacing-input);
   text-shadow: var(--gk-text-shadow);
-  line-height: 1.3;
+  line-height: var(--gk-line-height-input);
+}
+
+.gk-tabular-nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: var(--gk-font-feature-numeric);
 }
 
 .gk-search-input::placeholder {
