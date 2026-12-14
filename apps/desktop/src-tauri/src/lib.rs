@@ -5,6 +5,7 @@ pub mod hotkey;
 pub mod logging;
 pub mod platform;
 pub mod telemetry_none;
+pub mod tray;
 pub mod window;
 
 use std::path::{Path, PathBuf};
@@ -137,6 +138,10 @@ pub fn try_run() -> anyhow::Result<()> {
                 tracing::error!(%err, "failed to register initial global hotkey");
             }
 
+            if let Err(err) = tray::setup_tray(app.handle(), &cfg.locale) {
+                tracing::error!(%err, "failed to initialize system tray");
+            }
+
             // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).
             Ok(())
         })
@@ -150,6 +155,15 @@ pub fn run() {
         eprintln!("fatal: {err:#}");
         std::process::exit(1);
     }
+}
+
+/// Performs centralized resource cleanup prior to process exit.
+pub fn shutdown(app: &tauri::AppHandle) {
+    let state = app.state::<AppState>();
+    let _ = state.bar.hide(app, window::bar::HideReason::Shutdown);
+    state.hotkey.unregister_all(app);
+    tray::remove_tray(app);
+    tracing::info!("Glaykuku shutdown cleanup completed");
 }
 
 #[cfg(test)]
