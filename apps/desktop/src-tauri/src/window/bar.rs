@@ -640,11 +640,47 @@ impl BarController {
         Ok(())
     }
 
+    /// Dynamically resizes the bar window height (logical px) while keeping its top edge anchored.
+    ///
+    /// Used by `ActionFlyout`, optional Panel Mode, and `DetachedView` to expand smoothly downward
+    /// without shifting the command bar vertically.
+    ///
+    /// # Errors
+    /// Returns [`AppError`] if the `bar` window cannot be located or resized.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    pub fn resize_bar(&self, app: &AppHandle, logical_height: f64) -> Result<(), AppError> {
+        let clamped_h = clamp_bar_window_height(logical_height);
+        let Some(window) = app.get_webview_window("bar") else {
+            return Err(AppError::new("WINDOW_NOT_FOUND", "bar window not found"));
+        };
+        let scale = window.scale_factor().unwrap_or(1.0);
+        let current_size = window
+            .outer_size()
+            .map_err(|err| AppError::internal(format!("failed to read bar window size: {err}")))?;
+        let new_h_px = (clamped_h * scale).round().max(1.0) as u32;
+        if current_size.height == new_h_px {
+            return Ok(());
+        }
+        window
+            .set_size(tauri::PhysicalSize::new(current_size.width, new_h_px))
+            .map_err(|err| AppError::internal(format!("failed to resize bar window: {err}")))?;
+        Ok(())
+    }
+
     fn lock_machine(&self) -> std::sync::MutexGuard<'_, BarStateMachine> {
         self.machine
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
+}
+
+/// Clamps dynamic bar window logical height between single-row idle (`136px`) and detached view (`640px`).
+#[must_use]
+pub fn clamp_bar_window_height(logical_height: f64) -> f64 {
+    if !logical_height.is_finite() {
+        return 136.0;
+    }
+    logical_height.clamp(136.0, 640.0)
 }
 
 fn current_backdrop_environment() -> BackdropEnvironment {

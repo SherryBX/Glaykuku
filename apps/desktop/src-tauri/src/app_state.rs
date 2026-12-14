@@ -3,6 +3,13 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use gk_core::engine::QueryEngine;
+use gk_providers::mock::{
+    register_default_mock_providers, MockLatencyController, DEFAULT_MOCK_CATALOG_SIZE,
+};
+use gk_providers::registry::ProviderRegistry;
+use gk_storage::frecency::{default_data_db_path, FrecencyStore};
+
 use crate::hotkey::HotkeyManager;
 use crate::logging::LogGuard;
 use crate::metrics::MetricsStore;
@@ -20,6 +27,10 @@ pub struct AppState {
     pub hotkey: HotkeyManager,
     pub metrics: MetricsStore,
     pub backdrop_frames: Arc<SnapshotFrameStore>,
+    pub query_engine: Arc<QueryEngine>,
+    pub providers: Arc<ProviderRegistry>,
+    pub frecency: Arc<FrecencyStore>,
+    pub dev_latencies: Arc<MockLatencyController>,
     #[cfg(windows)]
     session_watcher: Mutex<Option<SessionWatcherHandle>>,
     log_guard: Mutex<Option<LogGuard>>,
@@ -45,18 +56,60 @@ impl AppState {
     /// Creates the default initialized application state.
     #[must_use]
     pub fn new() -> Self {
+        Self::with_catalog_size(if cfg!(test) {
+            64
+        } else {
+            DEFAULT_MOCK_CATALOG_SIZE
+        })
+    }
+
+    /// Creates an application state with a configurable mock catalog size (faster in unit tests).
+    #[must_use]
+    pub fn with_catalog_size(catalog_size: usize) -> Self {
         let backdrop_frames = Arc::new(SnapshotFrameStore::new());
-        Self {
+        let frecency = Arc::new(if cfg!(test) {
+            FrecencyStore::open_in_memory().unwrap_or_else(|_| {
+                panic!("in-memory SQLite initialization should not fail in tests")
+            })
+        } else {
+            FrecencyStore::open(&default_data_db_path()).unwrap_or_else(|err| {
+                tracing::warn!(%err, "failed to open persistent frecency DB; using in-memory fallback");
+                FrecencyStore::open_in_memory()
+                    .unwrap_or_else(|e| panic!("in-memory SQLite fallback failed: {e}"))
+            })
+        });
+        let providers = Arc::new(ProviderRegistry::new());
+        let dev_latencies = Arc::new(MockLatencyController::new());
+        register_default_mock_providers(
+            &providers,
+            frecency.cache(),
+            Arc::clone(&dev_latencies),
+            catalog_size,
+        );
+
+        let state = Self {
             bar: BarController::with_backdrop_store(Arc::clone(&backdrop_frames)),
             hotkey: HotkeyManager::new(),
             metrics: MetricsStore::new(),
             backdrop_frames,
+            query_engine: Arc::new(QueryEngine::default()),
+            providers,
+            frecency: Arc::clone(&frecency),
+            dev_latencies,
             #[cfg(windows)]
             session_watcher: Mutex::new(None),
             log_guard: Mutex::new(None),
             shutdown_hooks: Mutex::new(Vec::new()),
             shutting_down: AtomicBool::new(false),
-        }
+        };
+
+        // Ensure any buffered frecency records are flushed atomically to SQLite on exit.
+        state.register_shutdown_hook(Box::new(move || {
+            if let Err(err) = frecency.flush() {
+                tracing::warn!(%err, "failed to flush frecency store on shutdown");
+            }
+        }));
+        state
     }
 
     /// Stores the active [`LogGuard`] so `shutdown()` can explicitly drop & flush logs before exit.

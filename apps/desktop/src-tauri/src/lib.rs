@@ -31,6 +31,9 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::get_appearance,
         commands::query,
         commands::execute,
+        commands::resize_bar,
+        commands::reset_frecency,
+        commands::gk_dev_set_latency,
         commands::log_frontend_error,
         commands::__test_toggle,
     ];
@@ -44,6 +47,9 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::get_appearance,
         commands::query,
         commands::execute,
+        commands::resize_bar,
+        commands::reset_frecency,
+        commands::gk_dev_set_latency,
         commands::log_frontend_error,
     ];
 
@@ -203,6 +209,15 @@ pub fn try_run() -> anyhow::Result<()> {
             if let Err(err) = tray::setup_tray(app.handle(), &cfg.locale) {
                 tracing::error!(%err, "failed to initialize system tray");
             }
+
+            // Spawn background 2-second periodic SQLite WAL frecency flusher & warmup providers.
+            let frecency_store = std::sync::Arc::clone(&state.frecency);
+            let providers = std::sync::Arc::clone(&state.providers);
+            tauri::async_runtime::spawn(async move {
+                let _flusher =
+                    frecency_store.spawn_periodic_flusher(std::time::Duration::from_secs(2));
+                providers.warmup_all().await;
+            });
 
             #[cfg(windows)]
             {

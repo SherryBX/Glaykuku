@@ -32,17 +32,41 @@ export const commands = {
 	/**
 	 * Submits a search query with monotonic sequence `seq`; results arrive via `query-results` events.
 	 * 
+	 * Cancels any older in-flight query (`seq - 1`), routes by trigger prefix, and pushes first-frame
+	 * local results within the engine's 12ms budget.
+	 * 
 	 * # Errors
 	 * Returns [`AppError`] if dispatching the query fails.
 	 */
 	query: (text: string, seq: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("query", { text, seq }, options),
 	/**
-	 * Executes an action on a candidate item and returns the resulting hide/focus directive.
+	 * Executes an action on a candidate item, records frecency, and applies hide/focus outcome.
 	 * 
 	 * # Errors
-	 * Returns [`AppError`] if `item_id` or `action_id` is empty or execution fails.
+	 * Returns [`AppError`] if `item_id` or `action_id` is empty, provider is missing, or execution fails.
 	 */
 	execute: (itemId: string, actionId: string, queryPrefix: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExecuteOutcome_Serialize>("execute", { itemId, actionId, queryPrefix }, options),
+	/**
+	 * Dynamically resizes the floating bar window height (logical px) keeping its top edge fixed.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if resizing the window fails.
+	 */
+	resizeBar: (logicalHeight: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_bar", { logicalHeight }, options),
+	/**
+	 * Clears all learned frecency history from memory and SQLite storage.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if clearing SQLite fails.
+	 */
+	resetFrecency: (options?: InvokeOptions) => __TAURI_INVOKE<null>("reset_frecency", undefined, options),
+	/**
+	 * Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.
+	 * 
+	 * # Errors
+	 * Returns `FORBIDDEN` in release builds or `INVALID_ARGUMENT` if `provider` is blank.
+	 */
+	gkDevSetLatency: (provider: string, ms: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("gk_dev_set_latency", { provider, ms }, options),
 	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 

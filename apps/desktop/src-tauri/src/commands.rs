@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
+use gk_core::provider::SearchContext;
 use gk_core::types::{ExecuteOutcome, QueryBatch, ResultItem};
 
 use crate::app_state::AppState;
@@ -96,39 +97,133 @@ impl From<QueryBatch> for QueryResults {
 
 /// Submits a search query with monotonic sequence `seq`; results arrive via `query-results` events.
 ///
+/// Cancels any older in-flight query (`seq - 1`), routes by trigger prefix, and pushes first-frame
+/// local results within the engine's 12ms budget.
+///
 /// # Errors
 /// Returns [`AppError`] if dispatching the query fails.
 #[tauri::command]
-pub fn query(app: AppHandle, text: String, seq: u32) -> Result<(), AppError> {
+pub fn query(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    text: String,
+    seq: u32,
+) -> Result<(), AppError> {
     use tauri_specta::Event as _;
-    let _ = text;
-    let payload = QueryResults {
-        seq,
-        items: Vec::new(),
-        done: true,
-        hint: None,
-    };
-    payload
-        .emit(&app)
-        .map_err(|err| AppError::internal(format!("failed to emit query results: {err}")))
+    let routed = state.providers.route_query(&text, seq, None);
+    let ctx = SearchContext::default();
+    let app_handle = app.clone();
+    let _handle = state.query_engine.dispatch(
+        routed.query,
+        routed.providers,
+        routed.trigger_hint,
+        ctx,
+        move |batch| {
+            let payload = QueryResults::from(batch);
+            if let Err(err) = payload.emit(&app_handle) {
+                tracing::debug!(%err, "failed to emit query-results event");
+            }
+        },
+    );
+    Ok(())
 }
 
-/// Executes an action on a candidate item and returns the resulting hide/focus directive.
+/// Executes an action on a candidate item, records frecency, and applies hide/focus outcome.
 ///
 /// # Errors
-/// Returns [`AppError`] if `item_id` or `action_id` is empty or execution fails.
+/// Returns [`AppError`] if `item_id` or `action_id` is empty, provider is missing, or execution fails.
 #[tauri::command]
-pub fn execute(
+pub async fn execute(
+    app: AppHandle,
+    state: State<'_, AppState>,
     item_id: String,
     action_id: String,
-    _query_prefix: Option<String>,
+    query_prefix: Option<String>,
 ) -> Result<ExecuteOutcome, AppError> {
     if item_id.trim().is_empty() || action_id.trim().is_empty() {
         return Err(AppError::invalid_argument(
             "item_id and action_id must not be empty",
         ));
     }
-    Ok(ExecuteOutcome::hide_and_restore())
+    let Some(provider) = state.providers.provider_for_item_id(&item_id) else {
+        return Err(AppError::new(
+            "PROVIDER_NOT_FOUND",
+            format!("no provider owns item '{item_id}'"),
+        ));
+    };
+
+    let outcome = provider
+        .execute(&item_id, &action_id)
+        .await
+        .map_err(|err| AppError::internal(format!("action execution failed: {err}")))?;
+
+    if let Some(prefix) = query_prefix.as_deref() {
+        if !prefix.trim().is_empty() {
+            state.frecency.record_selection(prefix, &item_id);
+        }
+    }
+
+    if outcome.hide {
+        let _ = state
+            .bar
+            .hide_with_restore(&app, HideReason::Executed, outcome.restore_focus);
+    }
+
+    Ok(outcome)
+}
+
+/// Dynamically resizes the floating bar window height (logical px) keeping its top edge fixed.
+///
+/// # Errors
+/// Returns [`AppError`] if resizing the window fails.
+#[tauri::command]
+pub fn resize_bar(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    logical_height: f64,
+) -> Result<(), AppError> {
+    state.bar.resize_bar(&app, logical_height)
+}
+
+/// Clears all learned frecency history from memory and SQLite storage.
+///
+/// # Errors
+/// Returns [`AppError`] if clearing SQLite fails.
+#[tauri::command]
+pub fn reset_frecency(state: State<'_, AppState>) -> Result<(), AppError> {
+    state
+        .frecency
+        .reset_learning()
+        .map_err(|err| AppError::internal(format!("failed to reset frecency: {err}")))
+}
+
+/// Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.
+///
+/// # Errors
+/// Returns `FORBIDDEN` in release builds or `INVALID_ARGUMENT` if `provider` is blank.
+#[tauri::command]
+pub fn gk_dev_set_latency(
+    state: State<'_, AppState>,
+    provider: String,
+    ms: u32,
+) -> Result<(), AppError> {
+    if !cfg!(debug_assertions) {
+        return Err(AppError::new(
+            "FORBIDDEN",
+            "gk_dev_set_latency is only available in debug builds",
+        ));
+    }
+    let trimmed = provider.trim();
+    if trimmed.is_empty() {
+        return Err(AppError::invalid_argument("provider must not be empty"));
+    }
+    state.dev_latencies.set_latency_ms(trimmed, u64::from(ms));
+    tracing::info!(
+        provider = trimmed,
+        delay_ms = ms,
+        "dev provider latency updated"
+    );
+    Ok(())
 }
 
 /// Connectivity verification command returning `"pong <name>"`.
