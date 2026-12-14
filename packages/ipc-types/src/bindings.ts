@@ -15,6 +15,13 @@ export const commands = {
 	 */
 	ping: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("ping", { name }, options),
 	/**
+	 * Hides the floating bar window through the centralized [`crate::window::bar::BarController`].
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if the underlying window hide operation fails.
+	 */
+	hideBar: (reason: HideReason, options?: InvokeOptions) => __TAURI_INVOKE<null>("hide_bar", { reason }, options),
+	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 
 	 * Callers must never pass raw user search queries or clipboard contents.
@@ -27,6 +34,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
 	barShown: makeEvent<BarShown, BarShown>("bar-shown"),
 };
 
@@ -73,10 +81,18 @@ export type AppError = {
 	message: string,
 };
 
+/**  Emitted when the floating bar window is hidden. */
+export type BarHidden = {
+	reason: HideReason,
+};
+
 /**  Emitted when the floating bar window is shown. */
 export type BarShown = {
 	monitorScale: number | null,
 };
+
+/**  Reason why the floating bar was hidden. */
+export type HideReason = "esc" | "blur" | "executed" | "toggle" | "shutdown";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

@@ -1,13 +1,16 @@
+pub mod app_state;
 pub mod commands;
 pub mod error;
 pub mod logging;
 pub mod telemetry_none;
+pub mod window;
 
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
-use tauri::Manager;
 use tauri_specta::{collect_commands, collect_events, Builder};
+
+use crate::app_state::AppState;
 
 /// Builds the single-source-of-truth `tauri-specta` registry for commands and events.
 #[must_use]
@@ -15,9 +18,10 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             commands::ping,
-            commands::log_frontend_error
+            commands::hide_bar,
+            commands::log_frontend_error,
         ])
-        .events(collect_events![commands::BarShown])
+        .events(collect_events![commands::BarShown, commands::BarHidden])
 }
 
 /// Resolves the canonical output path for generated TypeScript IPC bindings in the workspace.
@@ -105,14 +109,11 @@ pub fn try_run() -> anyhow::Result<()> {
     }
 
     tauri::Builder::default()
+        .manage(AppState::new())
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
             specta_builder.mount_events(app)?;
-
-            // DEV-ONLY: show the bar window automatically during M00 bootstrap; removed in M01.
-            if let Some(window) = app.get_webview_window("bar") {
-                let _ = window.show();
-            }
+            // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).
             Ok(())
         })
         .run(tauri::generate_context!())

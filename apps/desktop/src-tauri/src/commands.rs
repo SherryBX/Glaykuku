@@ -1,8 +1,11 @@
 //! Tauri IPC commands and strongly-typed events exported via `tauri-specta`.
 
 use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, State};
 
+use crate::app_state::AppState;
 use crate::error::AppError;
+use crate::window::bar::HideReason;
 
 const MAX_FRONTEND_LOG_LEN: usize = 2048;
 
@@ -11,6 +14,15 @@ const MAX_FRONTEND_LOG_LEN: usize = 2048;
 #[serde(rename_all = "camelCase")]
 pub struct BarShown {
     pub monitor_scale: f64,
+}
+
+/// Emitted when the floating bar window is hidden.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BarHidden {
+    pub reason: HideReason,
 }
 
 /// Connectivity verification command returning `"pong <name>"`.
@@ -24,6 +36,19 @@ pub fn ping(name: String) -> Result<String, AppError> {
         return Err(AppError::invalid_argument("name must not be empty"));
     }
     Ok(format!("pong {trimmed}"))
+}
+
+/// Hides the floating bar window through the centralized [`crate::window::bar::BarController`].
+///
+/// # Errors
+/// Returns [`AppError`] if the underlying window hide operation fails.
+#[tauri::command]
+pub fn hide_bar(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    reason: HideReason,
+) -> Result<(), AppError> {
+    state.bar.hide(&app, reason)
 }
 
 /// Records an uncaught frontend error into the backend structured log.
