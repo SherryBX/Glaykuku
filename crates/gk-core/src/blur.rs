@@ -5,8 +5,8 @@
 
 /// Downsample factor applied before box blur (4× reduces pixel count by 16×).
 pub const SNAPSHOT_DOWNSAMPLE: u32 = 4;
-/// Radius in 4×-downsampled pixel space for three-pass box blur (approximates silky iOS Gaussian σ ≈ 28px at 1×).
-pub const SNAPSHOT_BLUR_RADIUS: u32 = 7;
+/// Radius in 4×-downsampled pixel space for three-pass box blur (approximates translucent frosted glass σ ≈ 18px at 1×).
+pub const SNAPSHOT_BLUR_RADIUS: u32 = 4;
 
 /// Downsamples a 32bpp BGRA image by `factor` using exact box averaging.
 #[must_use]
@@ -193,10 +193,11 @@ pub fn encode_bgra_as_bmp(bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
 /// Runs the complete SnapshotBlur CPU pipeline: adaptive downsample → three-pass box blur → 32bpp BMP.
 #[must_use]
 pub fn snapshot_blur_to_bmp(src_bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
-    // Use 6× downsample (radius 5) for tall full-canvas captures so silky σ ≈ 28px frost stays
-    // ultra-fast (~25ms debug / <1ms release) while preserving 4× downsample for compact bar rects.
+    // Use 5× downsample (radius 3, σ ≈ 18px) for tall full-canvas captures so real desktop shapes
+    // remain softly recognizable behind the translucent frosted glass while staying super fast
+    // (~15ms debug / <0.6ms release) even during live window drag updates.
     let (factor, radius) = if height > 240 {
-        (6, 5)
+        (5, 3)
     } else {
         (SNAPSHOT_DOWNSAMPLE, SNAPSHOT_BLUR_RADIUS)
     };

@@ -35,6 +35,11 @@
   border-radius: var(--gk-bar-radius);
   overflow: hidden;
   isolation: isolate;
+  cursor: grab;
+}
+
+.bar:active {
+  cursor: grabbing;
 }
 
 .inputSlot {

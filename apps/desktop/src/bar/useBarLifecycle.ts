@@ -87,7 +87,7 @@ export function useBarLifecycle(
     const unlisteners: Array<() => void> = [];
 
     const setup = async () => {
-      const [unlistenShown, unlistenHidden] = await Promise.all([
+      const [unlistenShown, unlistenBackdrop, unlistenHidden] = await Promise.all([
         events.barShown.listen((event) => {
           if (signal.aborted) {
             return;
@@ -102,6 +102,13 @@ export function useBarLifecycle(
           measureAndReportFocusLatency(shownAt);
           callbacksRef.current.onShown?.(event.payload.monitorScale ?? 1);
         }),
+        events.backdropUpdated.listen((event) => {
+          if (signal.aborted) {
+            return;
+          }
+          document.documentElement.dataset['backdrop'] = event.payload.backdropKind;
+          setBackdrop(event.payload.backdropKind, event.payload.backdropUrl);
+        }),
         events.barHidden.listen(() => {
           if (signal.aborted) {
             return;
@@ -115,10 +122,11 @@ export function useBarLifecycle(
       ]);
       if (signal.aborted) {
         unlistenShown();
+        unlistenBackdrop();
         unlistenHidden();
         return;
       }
-      unlisteners.push(unlistenShown, unlistenHidden);
+      unlisteners.push(unlistenShown, unlistenBackdrop, unlistenHidden);
     };
 
     void setup().catch(() => {

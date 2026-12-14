@@ -54,6 +54,13 @@ export const commands = {
 	 */
 	resizeBar: (logicalHeight: number | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_bar", { logicalHeight }, options),
 	/**
+	 * Starts native OS dragging for the floating bar window and refreshes its frosted backdrop on drop.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if the `bar` window cannot be dragged.
+	 */
+	startDragBar: (options?: InvokeOptions) => __TAURI_INVOKE<null>("start_drag_bar", undefined, options),
+	/**
 	 * Clears all learned frecency history from memory and SQLite storage.
 	 * 
 	 * # Errors
@@ -81,6 +88,7 @@ export const commands = {
 /** Events */
 export const events = {
 	appearanceState: makeEvent<AppearanceState, AppearanceState>("appearance-state"),
+	backdropUpdated: makeEvent<BackdropUpdated_Serialize, BackdropUpdated_Deserialize>("backdrop-updated"),
 	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
 	barShown: makeEvent<BarShown_Serialize, BarShown_Deserialize>("bar-shown"),
 	queryResults: makeEvent<QueryResults_Serialize, QueryResults_Deserialize>("query-results"),
@@ -186,6 +194,21 @@ export type BackdropKind =
 "dwm" | 
 /**  Opaque solid surface fallback (reduced transparency, RDP, battery saver, high contrast). */
 "solid";
+
+/**  Emitted when the frosted-glass desktop snapshot refreshes after moving the bar window. */
+export type BackdropUpdated = BackdropUpdated_Serialize | BackdropUpdated_Deserialize;
+
+/**  Emitted when the frosted-glass desktop snapshot refreshes after moving the bar window. */
+export type BackdropUpdated_Deserialize = {
+	backdropKind: BackdropKind,
+	backdropUrl?: string | null,
+};
+
+/**  Emitted when the frosted-glass desktop snapshot refreshes after moving the bar window. */
+export type BackdropUpdated_Serialize = {
+	backdropKind: BackdropKind,
+	backdropUrl: string | null,
+};
 
 /**  Emitted when the floating bar window is hidden. */
 export type BarHidden = {

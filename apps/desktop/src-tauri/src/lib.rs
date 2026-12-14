@@ -32,6 +32,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::query,
         commands::execute,
         commands::resize_bar,
+        commands::start_drag_bar,
         commands::reset_frecency,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
@@ -48,6 +49,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::query,
         commands::execute,
         commands::resize_bar,
+        commands::start_drag_bar,
         commands::reset_frecency,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
@@ -57,6 +59,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         .commands(commands)
         .events(collect_events![
             commands::BarShown,
+            commands::BackdropUpdated,
             commands::BarHidden,
             commands::AppearanceState,
             commands::QueryResults,
@@ -186,11 +189,17 @@ pub fn try_run() -> anyhow::Result<()> {
         .manage(app_state)
         .on_window_event(|window, event| {
             if window.label() == "bar" {
-                if let tauri::WindowEvent::Focused(focused) = event {
-                    let state = window.app_handle().state::<AppState>();
-                    state
-                        .bar
-                        .on_window_focus_changed(window.app_handle(), *focused);
+                let state = window.app_handle().state::<AppState>();
+                match event {
+                    tauri::WindowEvent::Focused(focused) => {
+                        state
+                            .bar
+                            .on_window_focus_changed(window.app_handle(), *focused);
+                    }
+                    tauri::WindowEvent::Moved(pos) => {
+                        state.bar.on_window_moved(window.app_handle(), pos.x, pos.y);
+                    }
+                    _ => {}
                 }
             }
         })

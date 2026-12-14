@@ -1,8 +1,9 @@
 {
   "bar.ariaLabel": "Glaykuku Search",
-  "bar.placeholder": "Search or run a command...",
+  "bar.placeholder": "Search apps, or prefix ? to search the web...",
   "bar.avatarLabel": "Profile and menu",
-  "bar.noResultsHint": "Enter → Search with default engine",
+  "bar.noResultsHint": "No matching app · Prefix ? to search the web",
+  "bar.hint.web": "Type keywords and press Enter to search the web",
   "bar.hint.calc": "Type a math expression",
   "bar.hint.commands": "Type a system command",
   "bar.hint.files": "Type a file name or path",

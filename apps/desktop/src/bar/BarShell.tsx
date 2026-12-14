@@ -1,7 +1,9 @@
 import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useT } from '../i18n';
-import { hideBar, type HideReason } from '../ipc/client';
+import { hideBar, startDragBar, type HideReason } from '../ipc/client';
 import styles from './BarShell.module.css';
+
+const DRAG_THRESHOLD_PX = 4;
 
 export interface BarShellProps {
   leftSlot?: ReactNode;
@@ -22,6 +24,29 @@ export function isOutsideBarSurface(target: EventTarget | null): boolean {
     return false;
   }
   return target.closest('[data-gk-bar="true"], [data-gk-flyout="true"]') === null;
+}
+
+/**
+ * Determines how a primary pointer-down inside the floating bar should trigger native OS dragging:
+ * - `'none'` on interactive buttons/links/options or a non-empty text input (preserves text selection);
+ * - `'threshold'` on an empty text input (clicking focuses immediately; dragging >4px moves the bar);
+ * - `'immediate'` on non-interactive bar chrome (glass frame, padding, search icon).
+ */
+export function canStartBarDrag(target: EventTarget | null): 'immediate' | 'threshold' | 'none' {
+  if (!(target instanceof Element)) {
+    return 'none';
+  }
+  if (
+    target.closest(
+      'button, a, [role="button"], [role="option"], [role="menuitem"], [data-no-drag="true"]',
+    ) !== null
+  ) {
+    return 'none';
+  }
+  if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+    return target.value.length === 0 ? 'threshold' : 'none';
+  }
+  return 'immediate';
 }
 
 export function BarShell({
@@ -49,6 +74,42 @@ export function BarShell({
     }
   };
 
+  const handleBarPointerDown = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
+      return;
+    }
+    const mode = canStartBarDrag(event.target);
+    if (mode === 'none') {
+      return;
+    }
+    if (mode === 'immediate') {
+      event.preventDefault();
+      void startDragBar().catch(() => {
+        // Ignore outside native Tauri shell.
+      });
+      return;
+    }
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', cleanup, true);
+      window.removeEventListener('pointercancel', cleanup, true);
+    };
+    const onMove = (moveEvent: globalThis.PointerEvent) => {
+      if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) >= DRAG_THRESHOLD_PX) {
+        cleanup();
+        void startDragBar().catch(() => {
+          // Ignore outside native Tauri shell.
+        });
+      }
+    };
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', cleanup, true);
+    window.addEventListener('pointercancel', cleanup, true);
+  };
+
   const anchorStyle: CSSProperties | undefined = backdropImageUrl
     ? ({ '--gk-snapshot-image': `url("${backdropImageUrl}")` } as CSSProperties)
     : undefined;
@@ -65,7 +126,12 @@ export function BarShell({
       onPointerDown={handleStagePointerDown}
     >
       <div className={styles.anchor} style={anchorStyle}>
-        <section className={barClassNames} data-gk-bar="true" data-testid="gk-bar">
+        <section
+          className={barClassNames}
+          data-gk-bar="true"
+          data-testid="gk-bar"
+          onPointerDown={handleBarPointerDown}
+        >
           <span className="gk-material-snapshot" aria-hidden="true" />
           <span className="gk-material-tint" aria-hidden="true" />
           <span className="gk-material-sheen" aria-hidden="true" />

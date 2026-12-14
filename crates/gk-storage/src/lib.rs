@@ -41,7 +41,7 @@ fn default_hotkey() -> String {
 }
 
 fn default_position_mode() -> String {
-    "top28".to_owned()
+    "center".to_owned()
 }
 
 fn default_locale() -> String {

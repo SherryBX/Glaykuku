@@ -64,6 +64,16 @@ pub struct BarShown {
     pub backdrop_url: Option<String>,
 }
 
+/// Emitted when the frosted-glass desktop snapshot refreshes after moving the bar window.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct BackdropUpdated {
+    pub backdrop_kind: BackdropKind,
+    pub backdrop_url: Option<String>,
+}
+
 /// Emitted when the floating bar window is hidden.
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
@@ -183,6 +193,15 @@ pub fn resize_bar(
     logical_height: f64,
 ) -> Result<(), AppError> {
     state.bar.resize_bar(&app, logical_height)
+}
+
+/// Starts native OS dragging for the floating bar window and refreshes its frosted backdrop on drop.
+///
+/// # Errors
+/// Returns [`AppError`] if the `bar` window cannot be dragged.
+#[tauri::command]
+pub async fn start_drag_bar(app: AppHandle, state: State<'_, AppState>) -> Result<(), AppError> {
+    state.bar.start_dragging(&app)
 }
 
 /// Clears all learned frecency history from memory and SQLite storage.

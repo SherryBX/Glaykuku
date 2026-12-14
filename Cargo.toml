@@ -55,6 +55,13 @@ gk-providers = { path = "crates/gk-providers" }
 gk-storage = { path = "crates/gk-storage" }
 gk-plugin-host = { path = "crates/gk-plugin-host" }
 
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = 0
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

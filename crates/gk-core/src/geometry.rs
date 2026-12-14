@@ -52,21 +52,21 @@ impl WorkArea {
 #[serde(rename_all = "camelCase")]
 pub enum PositionMode {
     /// Horizontally centered; bar top placed at 28% of monitor work area height.
-    #[default]
     Top28,
-    /// Centered both horizontally and vertically in monitor work area.
+    /// Centered both horizontally and vertically in monitor work area (default).
+    #[default]
     Center,
     /// Restores the last user-dragged physical outer-window top-left position, clamped to work area.
     Remembered { x: i32, y: i32 },
 }
 
 impl PositionMode {
-    /// Parses a persisted string mode (`"top28"`, `"center"`), defaulting to [`PositionMode::Top28`].
+    /// Parses a persisted string mode (`"center"`, `"top28"`), defaulting to [`PositionMode::Center`].
     #[must_use]
     pub fn from_config_str(value: &str) -> Self {
         match value.trim().to_ascii_lowercase().as_str() {
-            "center" => Self::Center,
-            _ => Self::Top28,
+            "top28" => Self::Top28,
+            _ => Self::Center,
         }
     }
 }
@@ -82,7 +82,7 @@ impl Default for BarLayoutSettings {
     fn default() -> Self {
         Self {
             bar_width: DEFAULT_BAR_WIDTH,
-            mode: PositionMode::Top28,
+            mode: PositionMode::Center,
         }
     }
 }
@@ -174,12 +174,13 @@ mod tests {
             assert_eq!(rect.width, exp_w, "width mismatch at scale {scale}");
             assert_eq!(rect.height, exp_h, "height mismatch at scale {scale}");
 
-            // Bar top edge sits at 28% of 1040 (= 291px)
+            // Default Center mode places bar vertically centered inside 0..1040
             let margin_top = (WINDOW_MARGIN_TOP * scale).round() as i32;
+            let bar_h = (BAR_HEIGHT * scale).round() as i32;
             assert_eq!(
                 rect.y + margin_top,
-                291,
-                "bar top mismatch at scale {scale}"
+                (1040 - bar_h) / 2,
+                "bar centered top mismatch at scale {scale}"
             );
 
             // Horizontally centered inside 0..1920
@@ -196,7 +197,14 @@ mod tests {
             right: 0,
             bottom: 1280,
         };
-        let rect = compute_bar_rect(left_monitor, 1.5, &BarLayoutSettings::default());
+        let rect = compute_bar_rect(
+            left_monitor,
+            1.5,
+            &BarLayoutSettings {
+                bar_width: DEFAULT_BAR_WIDTH,
+                mode: PositionMode::Top28,
+            },
+        );
         assert_eq!(rect.width, 1140);
         assert_eq!(rect.height, 204);
         // Horizontally centered inside [-2560, 0] -> -2560 + (2560 - 1140)/2 = -1850

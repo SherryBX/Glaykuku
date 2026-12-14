@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::app_state::AppState;
-use crate::commands::{BarHidden, BarShown};
+use crate::commands::{BackdropUpdated, BarHidden, BarShown};
 use crate::error::AppError;
 use crate::platform::{
     default_focus_provider, window_token_of, FocusAcquisitionPath, FocusProvider, WindowToken,
@@ -21,7 +21,7 @@ use crate::window::backdrop::solid::SolidBackdropProvider;
 use crate::window::backdrop::{
     select_backdrop_kind, BackdropEnvironment, BackdropFrame, BackdropKind, BackdropProvider,
 };
-use crate::window::positioning::BarPositioner;
+use crate::window::positioning::{BarPositioner, SNAPSHOT_CANVAS_LOGICAL_HEIGHT};
 
 /// Confirmation delay before hiding after `Focused(false)` to prevent flicker/IME false hides.
 pub const BLUR_CONFIRM_DELAY: Duration = Duration::from_millis(80);
@@ -261,12 +261,14 @@ pub struct BarController {
     machine: Mutex<BarStateMachine>,
     positioner: BarPositioner,
     focus: Box<dyn FocusProvider>,
-    snapshot_provider: SnapshotBackdropProvider,
+    snapshot_provider: Arc<SnapshotBackdropProvider>,
     previous_foreground: Mutex<Option<WindowToken>>,
     focus_direct_count: AtomicU64,
     focus_fallback_count: AtomicU64,
     focus_blocked_count: AtomicU64,
     blur_generation: AtomicU64,
+    move_generation: AtomicU64,
+    dragging: AtomicBool,
     frontend_ready: AtomicBool,
     ready_signal: (Mutex<bool>, Condvar),
 }
@@ -297,12 +299,14 @@ impl BarController {
             machine: Mutex::new(BarStateMachine::new()),
             positioner: BarPositioner::default(),
             focus: default_focus_provider(),
-            snapshot_provider: SnapshotBackdropProvider::new(store),
+            snapshot_provider: Arc::new(SnapshotBackdropProvider::new(store)),
             previous_foreground: Mutex::new(None),
             focus_direct_count: AtomicU64::new(0),
             focus_fallback_count: AtomicU64::new(0),
             focus_blocked_count: AtomicU64::new(0),
             blur_generation: AtomicU64::new(0),
+            move_generation: AtomicU64::new(0),
+            dragging: AtomicBool::new(false),
             frontend_ready: AtomicBool::new(false),
             ready_signal: (Mutex::new(false), Condvar::new()),
         }
@@ -369,6 +373,10 @@ impl BarController {
             tracing::debug!("skipping auto-hide because GK_NO_AUTOHIDE is enabled");
             return;
         }
+        if self.dragging.load(Ordering::Acquire) {
+            tracing::trace!("skipping blur auto-hide while dragging bar window");
+            return;
+        }
         if self.state() != BarState::Visible {
             return;
         }
@@ -377,6 +385,9 @@ impl BarController {
         tauri::async_runtime::spawn(async move {
             tokio::time::sleep(BLUR_CONFIRM_DELAY).await;
             let state = app_handle.state::<AppState>();
+            if state.bar.dragging.load(Ordering::Acquire) {
+                return;
+            }
             let gen_matches = state.bar.blur_generation.load(Ordering::Acquire) == generation;
             let bar_visible = state.bar.state() == BarState::Visible;
             let refocused = app_handle
@@ -554,7 +565,7 @@ impl BarController {
                         let _ = apply_dwm_backdrop(tok.0, backdrop_kind == BackdropKind::Dwm);
                     }
                     let provider: &dyn BackdropProvider = match backdrop_kind {
-                        BackdropKind::Snapshot => &self.snapshot_provider,
+                        BackdropKind::Snapshot => self.snapshot_provider.as_ref(),
                         BackdropKind::Dwm => &DwmBackdropProvider,
                         BackdropKind::Solid => &SolidBackdropProvider,
                     };
@@ -665,6 +676,74 @@ impl BarController {
             .set_size(tauri::PhysicalSize::new(current_size.width, new_h_px))
             .map_err(|err| AppError::internal(format!("failed to resize bar window: {err}")))?;
         Ok(())
+    }
+
+    /// Starts native OS window dragging for the floating bar while suppressing accidental blur hides.
+    ///
+    /// # Errors
+    /// Returns [`AppError`] if the `bar` window cannot be located or dragged.
+    pub fn start_dragging(&self, app: &AppHandle) -> Result<(), AppError> {
+        let Some(window) = app.get_webview_window("bar") else {
+            return Err(AppError::new("WINDOW_NOT_FOUND", "bar window not found"));
+        };
+        self.dragging.store(true, Ordering::Release);
+        let drag_res = window
+            .start_dragging()
+            .map_err(|err| AppError::internal(format!("failed to drag bar window: {err}")));
+        self.dragging.store(false, Ordering::Release);
+        if let Ok(pos) = window.outer_position() {
+            self.on_window_moved(app, pos.x, pos.y);
+        }
+        drag_res
+    }
+
+    /// Refreshes the frosted-glass desktop snapshot after the user drags the visible bar window.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    pub fn on_window_moved(&self, app: &AppHandle, win_x: i32, win_y: i32) {
+        if self.state() != BarState::Visible {
+            return;
+        }
+        let gen = self.move_generation.fetch_add(1, Ordering::AcqRel) + 1;
+        let app_handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(32)).await;
+            let state = app_handle.state::<AppState>();
+            if state.bar.move_generation.load(Ordering::Acquire) != gen
+                || state.bar.state() != BarState::Visible
+            {
+                return;
+            }
+            let backdrop_env = current_backdrop_environment();
+            let env_override = std::env::var("GK_BACKDROP").ok();
+            let backdrop_kind = select_backdrop_kind(env_override.as_deref(), None, backdrop_env);
+            if backdrop_kind != BackdropKind::Snapshot {
+                return;
+            }
+            let Some(window) = app_handle.get_webview_window("bar") else {
+                return;
+            };
+            let scale = window.scale_factor().unwrap_or(1.0);
+            let margin_x_px = (gk_core::geometry::WINDOW_MARGIN_X * scale).round() as i32;
+            let margin_top_px = (gk_core::geometry::WINDOW_MARGIN_TOP * scale).round() as i32;
+            let bar_rect = PhysicalRect {
+                x: win_x + margin_x_px,
+                y: win_y + margin_top_px,
+                width: (gk_core::geometry::DEFAULT_BAR_WIDTH * scale)
+                    .round()
+                    .max(1.0) as u32,
+                height: (SNAPSHOT_CANVAS_LOGICAL_HEIGHT * scale).round().max(1.0) as u32,
+            };
+            let snapshot_provider = Arc::clone(&state.bar.snapshot_provider);
+            let frame_res =
+                tokio::task::spawn_blocking(move || snapshot_provider.prepare(bar_rect)).await;
+            if let Ok(Ok(BackdropFrame::Image { asset_url })) = frame_res {
+                let _ = BackdropUpdated {
+                    backdrop_kind,
+                    backdrop_url: Some(asset_url),
+                }
+                .emit(&app_handle);
+            }
+        });
     }
 
     fn lock_machine(&self) -> std::sync::MutexGuard<'_, BarStateMachine> {

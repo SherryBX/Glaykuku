@@ -112,7 +112,7 @@ describe('M03-12..17 & M03-21 InlineChip, GhostCompletion, ActionFlyout, PanelMo
       });
     });
     expect(screen.getByTestId('gk-inline-no-results')).toHaveTextContent(
-      '回车 → 使用默认搜索引擎搜索',
+      '未找到应用 · 输入 ? 开头进行网页搜索',
     );
 
     // Loading state swaps search icon to spinner

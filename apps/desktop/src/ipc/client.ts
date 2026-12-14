@@ -75,6 +75,10 @@ export async function resizeBar(logicalHeight: number): Promise<void> {
   await commands.resizeBar(logicalHeight);
 }
 
+export async function startDragBar(): Promise<void> {
+  await commands.startDragBar();
+}
+
 export async function resetFrecency(): Promise<void> {
   await commands.resetFrecency();
 }

@@ -16,7 +16,6 @@ use std::sync::{Arc, RwLock};
 
 use async_trait::async_trait;
 use gk_core::frecency::{now_epoch_secs, FrecencyCache};
-use gk_core::pinyin::is_hanzi;
 use gk_core::provider::{
     Provider, ProviderError, ProviderTier, ResultSink, SearchContext, Trigger,
 };
@@ -268,7 +267,7 @@ impl Provider for WindowsAppsProvider {
                 let frecency_score = self.frecency.score_for_query(q_text, &item_id, now);
                 let (exact, prefix) = detect_exact_and_prefix(q_text, &app.title);
                 let ctx_boost = compute_context_boost(query.active_app.as_deref(), self.id());
-                let score = compute_composite_score(
+                let base_score = compute_composite_score(
                     &RankingSignals {
                         match_score: hit.match_score,
                         frecency_score,
@@ -279,12 +278,22 @@ impl Provider for WindowsAppsProvider {
                     },
                     &self.weights,
                 );
+                // Prioritize installed applications ahead of settings/files in global search & completion.
+                let score = (base_score + 0.10).min(0.985);
                 let completion = if app.title.to_lowercase().starts_with(q_lower)
                     && app.title.chars().count() > q_text.chars().count()
                 {
                     Some(app.title.clone())
                 } else {
-                    None
+                    hit.doc.aliases.iter().find_map(|alias| {
+                        if alias.title.to_lowercase().starts_with(q_lower)
+                            && alias.title.chars().count() > q_text.chars().count()
+                        {
+                            Some(alias.title.clone())
+                        } else {
+                            None
+                        }
+                    })
                 };
 
                 let mut actions = vec![Action::new("open", "打开应用").with_shortcut("Enter")];
@@ -600,7 +609,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
                 source_label,
                 aliases,
                 keywords,
-                0.92,
+                1.0,
             ));
         }
     }
@@ -1144,7 +1153,7 @@ impl WindowsSettingsProvider {
                 sub,
                 aliases.iter().map(|s| (*s).to_owned()).collect(),
                 keywords.iter().map(|s| (*s).to_owned()).collect(),
-                0.86,
+                0.62,
             ));
         }
 
@@ -1206,7 +1215,7 @@ impl Provider for WindowsSettingsProvider {
                 let item_id = ResultItem::make_id(self.id(), &s.key);
                 let frecency_score = self.frecency.score_for_query(q_text, &item_id, now);
                 let (exact, prefix) = detect_exact_and_prefix(q_text, &s.title);
-                let score = compute_composite_score(
+                let raw_score = compute_composite_score(
                     &RankingSignals {
                         match_score: hit.match_score,
                         frecency_score,
@@ -1217,6 +1226,12 @@ impl Provider for WindowsSettingsProvider {
                     },
                     &self.weights,
                 );
+                // Keep installed apps cleanly ahead in global search; explicit `>` keeps full score.
+                let score = if query.trigger.is_some() {
+                    raw_score
+                } else {
+                    raw_score * 0.82
+                };
                 let primary = if s.dangerous {
                     Action::new("open", "执行系统命令")
                         .with_shortcut("Enter")
@@ -1438,7 +1453,7 @@ impl Provider for LocalFilesProvider {
                 let item_id = ResultItem::make_id(self.id(), &f.key);
                 let frecency_score = self.frecency.score_for_query(q_text, &item_id, now);
                 let (exact, prefix) = detect_exact_and_prefix(q_text, &f.name);
-                let score = compute_composite_score(
+                let raw_score = compute_composite_score(
                     &RankingSignals {
                         match_score: hit.match_score,
                         frecency_score,
@@ -1449,6 +1464,12 @@ impl Provider for LocalFilesProvider {
                     },
                     &self.weights,
                 );
+                // Keep installed apps ahead of local files during global search; explicit `f ` uses full score.
+                let score = if query.trigger.is_some() {
+                    raw_score
+                } else {
+                    raw_score * 0.76
+                };
                 let subtitle = if f.is_dir {
                     format!("文件夹 · {}", f.parent_display)
                 } else {
@@ -1619,7 +1640,7 @@ fn walk_user_files(
             root_label,
             Vec::new(),
             ext_kw,
-            if is_dir { 0.78 } else { 0.72 },
+            if is_dir { 0.48 } else { 0.42 },
         ));
 
         if is_dir {
@@ -1666,11 +1687,14 @@ impl Default for WebQuickProvider {
 }
 
 impl WebQuickProvider {
-    /// Creates a new web URL & quick search provider.
+    /// Creates a new web URL & `?` / `？` quick search provider.
     #[must_use]
     pub fn new() -> Self {
         Self {
-            triggers: default_trigger_for("ai").into_iter().collect(),
+            triggers: vec![
+                Trigger::new("?", "bar.hint.web", false),
+                Trigger::new("？", "bar.hint.web", false),
+            ],
             urls: RwLock::new(HashMap::new()),
         }
     }
@@ -1756,36 +1780,26 @@ impl Provider for WebQuickProvider {
             return Ok(());
         }
 
-        let (title, subtitle, url, score, provider_priority) =
-            if let Some(direct) = normalize_direct_url(text) {
-                (
-                    format!("打开 {text}"),
-                    format!("在默认浏览器中访问 · {direct}"),
-                    direct,
-                    0.97,
-                    0.55,
-                )
-            } else if query.trigger.is_some() {
-                let encoded = percent_encode_query(text);
-                (
-                    format!("搜索 “{text}”"),
-                    "使用默认搜索引擎查询".to_owned(),
-                    format!("https://www.bing.com/search?q={encoded}"),
-                    0.92,
-                    0.55,
-                )
-            } else if text.chars().count() >= 2 || text.chars().any(is_hanzi) {
-                let encoded = percent_encode_query(text);
-                (
-                    format!("搜索 “{text}”"),
-                    "网页搜索 · Bing".to_owned(),
-                    format!("https://www.bing.com/search?q={encoded}"),
-                    0.18,
-                    0.12,
-                )
-            } else {
-                return Ok(());
-            };
+        let (title, subtitle, url, score, provider_priority) = if query.trigger.is_some() {
+            let encoded = percent_encode_query(text);
+            (
+                format!("搜索 “{text}”"),
+                "网页搜索 · 回车使用默认浏览器打开".to_owned(),
+                format!("https://www.bing.com/search?q={encoded}"),
+                0.96,
+                0.95,
+            )
+        } else if let Some(direct) = normalize_direct_url(text) {
+            (
+                format!("打开 {text}"),
+                format!("在默认浏览器中访问 · {direct}"),
+                direct,
+                0.97,
+                0.55,
+            )
+        } else {
+            return Ok(());
+        };
 
         let item_id = ResultItem::make_id(self.id(), &url);
         {
@@ -1940,7 +1954,9 @@ mod tests {
             ("2+3*4", "14"),
             ("notpead", "记事本"),
             ("github.com", "打开 github.com"),
-            ("今天天气", "搜索 “今天天气”"),
+            ("?今天天气", "搜索 “今天天气”"),
+            ("? rust tokio", "搜索 “rust tokio”"),
+            ("？上海美食", "搜索 “上海美食”"),
         ];
 
         for (idx, (raw, expected_substr)) in cases.iter().enumerate() {
@@ -1971,5 +1987,55 @@ mod tests {
                     .collect::<Vec<_>>()
             );
         }
+
+        // Verify plain text without `?` does NOT emit a web search result, and `?` alone shows hint.
+        let plain_routed = registry.route_query("随机无匹配词xyz", 99, None);
+        let (ptx, mut prx) = mpsc::unbounded_channel();
+        let _ = engine
+            .dispatch(
+                plain_routed.query,
+                plain_routed.providers,
+                plain_routed.trigger_hint,
+                SearchContext::default(),
+                move |batch| {
+                    let _ = ptx.send(batch);
+                },
+            )
+            .await;
+        let mut plain_items = Vec::new();
+        while let Ok(frame) = prx.try_recv() {
+            plain_items = frame.items;
+        }
+        assert!(
+            !plain_items.iter().any(|it| it.provider_id == "web"),
+            "non-? query must not emit web search results"
+        );
+
+        let hint_routed = registry.route_query("?", 100, None);
+        assert_eq!(hint_routed.trigger_hint.as_deref(), Some("bar.hint.web"));
+
+        // Verify installed apps rank ahead of system settings on shared keywords (e.g. "calc").
+        let app_first = registry.route_query("calc", 101, None);
+        let (atx, mut arx) = mpsc::unbounded_channel();
+        let _ = engine
+            .dispatch(
+                app_first.query,
+                app_first.providers,
+                app_first.trigger_hint,
+                SearchContext::default(),
+                move |batch| {
+                    let _ = atx.send(batch);
+                },
+            )
+            .await;
+        let mut app_items = Vec::new();
+        while let Ok(frame) = arx.try_recv() {
+            app_items = frame.items;
+        }
+        assert_eq!(
+            app_items.first().map(|i| i.provider_id.as_str()),
+            Some("apps"),
+            "app candidate should rank #1 before settings/files"
+        );
     }
 }
