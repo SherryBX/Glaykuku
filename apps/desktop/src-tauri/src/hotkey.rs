@@ -255,12 +255,36 @@ fn register_toggle_shortcut(app: &AppHandle, shortcut: &str) -> Result<(), Strin
         .on_shortcut(shortcut, |app_handle, _shortcut, event| {
             if event.state() == ShortcutState::Pressed {
                 let state = app_handle.state::<AppState>();
+                if state.bar.state() == crate::window::bar::BarState::Hidden
+                    && is_suppressed_by_fullscreen_policy()
+                {
+                    tracing::debug!(
+                        "suppressing global hotkey due to fullscreen/presentation mode"
+                    );
+                    return;
+                }
                 if let Err(err) = state.bar.toggle(app_handle) {
                     tracing::warn!(%err, "failed to toggle bar from global hotkey");
                 }
             }
         })
         .map_err(|err| err.to_string())
+}
+
+fn is_suppressed_by_fullscreen_policy() -> bool {
+    #[cfg(windows)]
+    {
+        let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+        let fs_state = crate::platform::windows::fullscreen::query_fullscreen_state();
+        crate::platform::windows::fullscreen::should_suppress_hotkey(
+            fs_state,
+            cfg.respond_in_fullscreen,
+        )
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
 }
 
 #[cfg(test)]
