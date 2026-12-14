@@ -1,5 +1,7 @@
 //! Core platform-independent domain primitives for Glaykuku.
 
+pub mod geometry;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 

@@ -3,6 +3,7 @@ pub mod commands;
 pub mod error;
 pub mod hotkey;
 pub mod logging;
+pub mod platform;
 pub mod telemetry_none;
 pub mod window;
 

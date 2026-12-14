@@ -8,6 +8,8 @@ use tauri_specta::Event;
 
 use crate::commands::{BarHidden, BarShown};
 use crate::error::AppError;
+use crate::window::positioning::BarPositioner;
+use gk_core::geometry::PositionMode;
 
 /// Lifecycle states of the Glaykuku floating bar window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,6 +185,7 @@ impl BarStateMachine {
 #[derive(Debug, Default)]
 pub struct BarController {
     machine: Mutex<BarStateMachine>,
+    positioner: BarPositioner,
 }
 
 impl BarController {
@@ -191,7 +194,13 @@ impl BarController {
     pub fn new() -> Self {
         Self {
             machine: Mutex::new(BarStateMachine::new()),
+            positioner: BarPositioner::default(),
         }
+    }
+
+    /// Invalidates cached display geometry after monitor topology changes.
+    pub fn invalidate_display_cache(&self) {
+        self.positioner.invalidate_cache();
     }
 
     /// Returns the current [`BarState`].
@@ -242,7 +251,15 @@ impl BarController {
                         self.lock_machine().abort_show();
                         return Err(AppError::new("WINDOW_NOT_FOUND", "bar window not found"));
                     };
-                    let scale = window.scale_factor().unwrap_or(1.0);
+                    let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+                    let mode = PositionMode::from_config_str(&cfg.position_mode);
+                    let scale = match self.positioner.position_before_show(&window, mode) {
+                        Ok(s) => s,
+                        Err(err) => {
+                            tracing::warn!(%err, "failed to position bar window; falling back");
+                            window.scale_factor().unwrap_or(1.0)
+                        }
+                    };
                     if let Err(err) = window.show() {
                         self.lock_machine().abort_show();
                         return Err(AppError::internal(format!(
