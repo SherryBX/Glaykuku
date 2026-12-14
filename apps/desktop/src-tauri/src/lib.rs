@@ -158,6 +158,11 @@ pub fn try_run() -> anyhow::Result<()> {
                 let path = request.uri().path();
                 if let Some(frame_id) = window::backdrop::snapshot::parse_frame_id_from_path(path) {
                     if let Some(bmp) = backdrop_frames.get_frame(frame_id) {
+                        tracing::debug!(
+                            frame_id,
+                            bytes = bmp.len(),
+                            "serving gk-backdrop frosted glass frame"
+                        );
                         return tauri::http::Response::builder()
                             .status(200)
                             .header("Content-Type", "image/bmp")

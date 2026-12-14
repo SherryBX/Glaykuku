@@ -27,11 +27,14 @@ export function AvatarMenu({
   return (
     <div className={styles.wrap}>
       <div
-        className={styles.menu}
+        className={`${styles.menu ?? ''} gk-flyout-glass`.trim()}
         role="menu"
         aria-label={t('bar.avatarLabel')}
         data-testid="gk-avatar-menu"
       >
+        <span className="gk-flyout-snapshot-right" aria-hidden="true" />
+        <span className="gk-flyout-tint" aria-hidden="true" />
+        <span className="gk-material-sheen" aria-hidden="true" />
         <ul className={styles.list}>
           <li role="none">
             <button

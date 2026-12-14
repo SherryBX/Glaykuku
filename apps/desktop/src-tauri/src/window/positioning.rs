@@ -8,6 +8,10 @@ use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
 use crate::error::AppError;
 use crate::platform::{default_monitor_provider, MonitorMetrics, MonitorProvider};
 
+/// Logical height (px) captured for the continuous frosted-glass canvas covering the 56px bar,
+/// 8px gap, and any below-bar floating flyout/panel/detached surface (`56 + 8 + 456 = 520`).
+pub const SNAPSHOT_CANVAS_LOGICAL_HEIGHT: f64 = 520.0;
+
 /// Coordinates multi-monitor physical placement and display topology cache invalidation.
 pub struct BarPositioner {
     provider: Box<dyn MonitorProvider>,
@@ -105,7 +109,7 @@ impl BarPositioner {
             x: rect.x + margin_x_px,
             y: rect.y + margin_top_px,
             width: (settings.bar_width * scale).round().max(1.0) as u32,
-            height: (gk_core::geometry::BAR_HEIGHT * scale).round().max(1.0) as u32,
+            height: (SNAPSHOT_CANVAS_LOGICAL_HEIGHT * scale).round().max(1.0) as u32,
         };
 
         tracing::debug!(

@@ -214,7 +214,7 @@ async function assertDesignSpecGeometry(page: Page): Promise<void> {
   expect(Math.abs((box?.height ?? 0) - 56)).toBeLessThanOrEqual(0.5);
 
   const barRadius = await bar.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(barRadius).toBe('20px');
+  expect(barRadius).toBe('28px');
 
   const avatar = page.getByTestId('gk-avatar');
   const avatarBox = await avatar.boundingBox();
@@ -386,6 +386,21 @@ test.describe('M02 Visual Regression Baselines (12px Single-Row Bar)', () => {
       await page.getByRole('combobox').fill('Visual S');
       await expect(page.getByTestId('gk-result-panel')).toBeVisible();
       await expect(page).toHaveScreenshot('panel-mode-open.png');
+    });
+
+    test('light iOS crystal frosted glass panel mode', async ({ page }) => {
+      await page.setViewportSize({ width: 760, height: 320 });
+      await mountVisualStage(page, {
+        theme: 'light',
+        backdropKind: 'snapshot',
+        mockResults: sampleResults,
+      });
+      await page.getByTestId('gk-avatar').click();
+      await expect(page.getByTestId('gk-avatar-menu')).toBeVisible();
+      await page.getByTestId('gk-avatar-menu-mode').click();
+      await page.getByRole('combobox').fill('Visual S');
+      await expect(page.getByTestId('gk-result-panel')).toBeVisible();
+      await expect(page).toHaveScreenshot('panel-mode-light.png');
     });
   });
 });

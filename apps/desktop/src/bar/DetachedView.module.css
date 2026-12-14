@@ -20,33 +20,13 @@
   overflow: hidden;
   isolation: isolate;
   box-sizing: border-box;
-  background: var(--gk-surface-flyout);
-  backdrop-filter: var(--gk-flyout-backdrop);
-  -webkit-backdrop-filter: var(--gk-flyout-backdrop);
-  box-shadow: var(--gk-flyout-shadow), var(--gk-inner-highlight);
   will-change: transform, opacity;
   animation: gk-detached-enter var(--gk-duration-detached) var(--gk-ease-out) both;
 }
 
-.container::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--gk-flyout-radius);
-  padding: 1px;
-  background: var(--gk-rim);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 2;
-}
-
 .header {
   position: relative;
-  z-index: 3;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -75,7 +55,7 @@
 
 .body {
   position: relative;
-  z-index: 3;
+  z-index: 5;
   flex: 1;
   overflow-y: auto;
   border-radius: var(--gk-panel-row-radius);

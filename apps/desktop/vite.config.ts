@@ -9,6 +9,16 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'zustand',
+      '@tauri-apps/api/core',
+      '@tauri-apps/api/event',
+    ],
+  },
   server: {
     port: 1420,
     strictPort: true,

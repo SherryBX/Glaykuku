@@ -70,11 +70,14 @@ export function ActionFlyout({
   return (
     <div className={styles.wrap}>
       <div
-        className={styles.flyout}
+        className={`${styles.flyout ?? ''} gk-flyout-glass`.trim()}
         role="menu"
         aria-label={t('bar.actionsTitle')}
         data-testid="gk-action-flyout"
       >
+        <span className="gk-flyout-snapshot-right" aria-hidden="true" />
+        <span className="gk-flyout-tint" aria-hidden="true" />
+        <span className="gk-material-sheen" aria-hidden="true" />
         <ul className={styles.list}>
           {actions.map((action, index) => {
             const isSelected = index === selectedIndex;

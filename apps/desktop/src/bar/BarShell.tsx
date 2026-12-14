@@ -49,7 +49,7 @@ export function BarShell({
     }
   };
 
-  const barStyle: CSSProperties | undefined = backdropImageUrl
+  const anchorStyle: CSSProperties | undefined = backdropImageUrl
     ? ({ '--gk-snapshot-image': `url("${backdropImageUrl}")` } as CSSProperties)
     : undefined;
 
@@ -64,8 +64,8 @@ export function BarShell({
       aria-label={t('bar.ariaLabel')}
       onPointerDown={handleStagePointerDown}
     >
-      <div className={styles.anchor}>
-        <section className={barClassNames} style={barStyle} data-gk-bar="true" data-testid="gk-bar">
+      <div className={styles.anchor} style={anchorStyle}>
+        <section className={barClassNames} data-gk-bar="true" data-testid="gk-bar">
           <span className="gk-material-snapshot" aria-hidden="true" />
           <span className="gk-material-tint" aria-hidden="true" />
           <span className="gk-material-sheen" aria-hidden="true" />

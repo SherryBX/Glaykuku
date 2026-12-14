@@ -3,8 +3,8 @@ import { events, getAppearance, type AppearanceState } from '../ipc/client';
 
 export type ThemeMode = 'dark' | 'light';
 
-const DARK_SURFACE_HEX = '#111113';
-const LIGHT_SURFACE_HEX = '#F7F5F0';
+const DARK_SURFACE_HEX = '#1C1D22';
+const LIGHT_SURFACE_HEX = '#F4F6FA';
 const DEFAULT_DARK_ACCENT = '#60CDFF';
 const DEFAULT_LIGHT_ACCENT = '#005FB8';
 export const MIN_WCAG_AA_CONTRAST = 4.5;
@@ -66,7 +66,7 @@ export function contrastRatio(hexA: string, hexB: string): number {
 
 /**
  * Adjusts a system accent color so it guarantees at least `4.5:1` WCAG AA contrast against the
- * active theme's bar surface (`#111113` in dark mode, `#F7F5F0` in light mode).
+ * active theme's bar surface (`#1C1D22` in dark mode, `#F4F6FA` in light mode).
  */
 export function resolveReadableAccent(accentHex: string, theme: ThemeMode): string {
   const base = parseHexRgb(accentHex);

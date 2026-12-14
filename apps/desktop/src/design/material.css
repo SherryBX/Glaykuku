@@ -1,17 +1,12 @@
 /*
- * Glaykuku 6-Layer Acrylic Optical Glass Material
- * Layers (bottom -> top) inside `.bar` (`border-radius: var(--gk-bar-radius); overflow: hidden;`):
- *   0. Snapshot blurred backdrop (.gk-material-snapshot, z-index: 0)
- *   1. Gradient optical tint + inner caustics highlight (.gk-material-tint, z-index: 1)
- *   2. Top-left radial glass sheen (.gk-material-sheen, z-index: 2)
- *   3. Frosted fractal micro-noise (.gk-material::after, z-index: 3)
- *   4. Directional 1px specular rim via mask-composite exclude (.gk-material::before, z-index: 4)
- *   5. Interactive bar foreground content (z-index: 5)
- *
- * Keeping `.gk-material-tint` as a dedicated layer above `.gk-material-snapshot` guarantees
- * identical optical glass layering whether the backdrop comes from live SnapshotBlur
- * (`gk-backdrop://`) or live CSS `backdrop-filter`. Interior layers inherit the outer 12px clip
- * without double-AA corner clipping seams across 100%-200% DPI scales.
+ * Glaykuku 6-Layer iOS Frosted Glass Material (Bar + Continuous Below-Bar Flyouts/Panels)
+ * Layers (bottom -> top) inside `.gk-material` / `.gk-flyout-glass` (`overflow: hidden;`):
+ *   0. Pixel-aligned desktop blurred backdrop (.gk-material-snapshot / .gk-flyout-snapshot-*, z-index: 0)
+ *   1. Translucent crystal frost tint + luminous inner highlight (.gk-material-tint / .gk-flyout-tint, z-index: 1)
+ *   2. Curved optical top-surface glass sheen (.gk-material-sheen, z-index: 2)
+ *   3. Ultra-fine frosted micro-grain (.gk-material::after / .gk-flyout-glass::after, z-index: 3)
+ *   4. Dual-diagonal Fresnel specular rim via mask-composite exclude (::before, z-index: 4)
+ *   5. Foreground interactive UI (z-index: 5)
  */
 
 .gk-material {
@@ -22,12 +17,53 @@
   box-shadow: var(--gk-shadow);
 }
 
+.gk-flyout-glass {
+  background: var(--gk-surface-flyout);
+  background-clip: padding-box;
+  backdrop-filter: var(--gk-flyout-backdrop);
+  -webkit-backdrop-filter: var(--gk-flyout-backdrop);
+  box-shadow: var(--gk-flyout-shadow);
+}
+
 .gk-material-snapshot {
   position: absolute;
-  inset: var(--gk-snapshot-bleed);
+  top: 0;
+  left: 0;
+  width: var(--gk-bar-width);
+  height: var(--gk-snapshot-canvas-height);
   background-image: var(--gk-snapshot-image, none);
-  background-size: cover;
-  background-position: center;
+  background-size: 100% 100%;
+  background-position: top left;
+  background-repeat: no-repeat;
+  filter: var(--gk-snapshot-boost);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gk-flyout-snapshot-left {
+  position: absolute;
+  top: var(--gk-snapshot-flyout-offset-y);
+  left: 0;
+  width: var(--gk-bar-width);
+  height: var(--gk-snapshot-canvas-height);
+  background-image: var(--gk-snapshot-image, none);
+  background-size: 100% 100%;
+  background-position: top left;
+  background-repeat: no-repeat;
+  filter: var(--gk-snapshot-boost);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gk-flyout-snapshot-right {
+  position: absolute;
+  top: var(--gk-snapshot-flyout-offset-y);
+  right: 0;
+  width: var(--gk-bar-width);
+  height: var(--gk-snapshot-canvas-height);
+  background-image: var(--gk-snapshot-image, none);
+  background-size: 100% 100%;
+  background-position: top left;
   background-repeat: no-repeat;
   filter: var(--gk-snapshot-boost);
   pointer-events: none;
@@ -44,6 +80,16 @@
   z-index: 1;
 }
 
+.gk-flyout-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-flyout-radius);
+  background: var(--gk-flyout-tint);
+  box-shadow: var(--gk-inner-highlight);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .gk-material-sheen {
   position: absolute;
   inset: 0;
@@ -52,7 +98,8 @@
   z-index: 2;
 }
 
-.gk-material::after {
+.gk-material::after,
+.gk-flyout-glass::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -79,10 +126,34 @@
   z-index: 4;
 }
 
+.gk-flyout-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-flyout-radius);
+  padding: 1px;
+  background: var(--gk-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 4;
+}
+
 [data-backdrop='solid'] .gk-material-snapshot,
+[data-backdrop='solid'] .gk-flyout-snapshot-left,
+[data-backdrop='solid'] .gk-flyout-snapshot-right,
 [data-backdrop='dwm'] .gk-material-snapshot,
+[data-backdrop='dwm'] .gk-flyout-snapshot-left,
+[data-backdrop='dwm'] .gk-flyout-snapshot-right,
 [data-reduced-transparency='true'] .gk-material-snapshot,
-[data-high-contrast='true'] .gk-material-snapshot {
+[data-reduced-transparency='true'] .gk-flyout-snapshot-left,
+[data-reduced-transparency='true'] .gk-flyout-snapshot-right,
+[data-high-contrast='true'] .gk-material-snapshot,
+[data-high-contrast='true'] .gk-flyout-snapshot-left,
+[data-high-contrast='true'] .gk-flyout-snapshot-right {
   display: none;
 }
 
@@ -94,16 +165,20 @@
   padding: 0;
 }
 
-[data-high-contrast='true'] .gk-material::before {
+[data-high-contrast='true'] .gk-material::before,
+[data-high-contrast='true'] .gk-flyout-glass::before {
   background: var(--gk-rim-solid);
 }
 
 @media (forced-colors: active) {
-  .gk-material-snapshot {
+  .gk-material-snapshot,
+  .gk-flyout-snapshot-left,
+  .gk-flyout-snapshot-right {
     display: none;
   }
 
-  .gk-material::before {
+  .gk-material::before,
+  .gk-flyout-glass::before {
     background: var(--gk-rim-solid);
   }
 }

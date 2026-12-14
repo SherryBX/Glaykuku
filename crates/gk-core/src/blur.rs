@@ -5,8 +5,8 @@
 
 /// Downsample factor applied before box blur (4× reduces pixel count by 16×).
 pub const SNAPSHOT_DOWNSAMPLE: u32 = 4;
-/// Radius in 4×-downsampled pixel space for three-pass box blur (approximates silky Gaussian σ ≈ 22px at 1×).
-pub const SNAPSHOT_BLUR_RADIUS: u32 = 5;
+/// Radius in 4×-downsampled pixel space for three-pass box blur (approximates silky iOS Gaussian σ ≈ 28px at 1×).
+pub const SNAPSHOT_BLUR_RADIUS: u32 = 7;
 
 /// Downsamples a 32bpp BGRA image by `factor` using exact box averaging.
 #[must_use]

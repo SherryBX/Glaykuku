@@ -24,11 +24,14 @@ export function DetachedView({ spec, renderContent }: DetachedViewProps) {
 
   return (
     <section
-      className={styles.container}
+      className={`${styles.container ?? ''} gk-flyout-glass`.trim()}
       aria-label={spec.title}
       data-testid="gk-detached-view"
       data-provider-id={spec.providerId}
     >
+      <span className="gk-flyout-snapshot-left" aria-hidden="true" />
+      <span className="gk-flyout-tint" aria-hidden="true" />
+      <span className="gk-material-sheen" aria-hidden="true" />
       <header className={styles.header}>
         <span className={styles.title}>{spec.title}</span>
         <span className={styles.escHint}>{t('bar.detachedEscHint')}</span>
