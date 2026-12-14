@@ -1,6 +1,7 @@
 import { useEffect, type RefObject } from 'react';
 import { events } from '../ipc/client';
 import { useBarStore } from '../state/barStore';
+import { measureAndReportFocusLatency } from './perf';
 
 export interface BarLifecycleCallbacks {
   onShown?: (monitorScale: number) => void;
@@ -49,8 +50,10 @@ export function useBarLifecycle(
           if (signal.aborted) {
             return;
           }
+          const shownAt = performance.now();
           setVisible(true);
           focusSearchInput(inputRef);
+          measureAndReportFocusLatency(shownAt);
           callbacks.onShown?.(event.payload.monitorScale ?? 1);
         }),
         events.barHidden.listen(() => {

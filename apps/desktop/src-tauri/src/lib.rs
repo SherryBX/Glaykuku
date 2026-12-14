@@ -4,6 +4,7 @@ pub mod commands;
 pub mod error;
 pub mod hotkey;
 pub mod logging;
+pub mod metrics;
 pub mod platform;
 pub mod telemetry_none;
 pub mod tray;
@@ -25,6 +26,8 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::ping,
             commands::hide_bar,
             commands::bar_ready,
+            commands::report_bar_focused,
+            commands::gk_dump_metrics,
             commands::log_frontend_error,
         ])
         .events(collect_events![commands::BarShown, commands::BarHidden])

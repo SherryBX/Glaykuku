@@ -1,6 +1,7 @@
 //! Shared application runtime state managed by Tauri.
 
 use crate::hotkey::HotkeyManager;
+use crate::metrics::MetricsStore;
 use crate::window::bar::BarController;
 
 /// Root Tauri managed state for Glaykuku.
@@ -8,6 +9,7 @@ use crate::window::bar::BarController;
 pub struct AppState {
     pub bar: BarController,
     pub hotkey: HotkeyManager,
+    pub metrics: MetricsStore,
 }
 
 impl AppState {
@@ -17,6 +19,7 @@ impl AppState {
         Self {
             bar: BarController::new(),
             hotkey: HotkeyManager::new(),
+            metrics: MetricsStore::new(),
         }
     }
 }

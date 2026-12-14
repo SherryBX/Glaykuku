@@ -500,6 +500,10 @@ impl BarController {
             match current {
                 TransitionDirective::NoOp => return Ok(()),
                 TransitionDirective::StartShow => {
+                    let show_span = tracing::info_span!("bar.show");
+                    let _entered = show_span.enter();
+                    let started_at = Instant::now();
+
                     if !self.wait_until_frontend_ready(WARMUP_READY_TIMEOUT) {
                         tracing::warn!(
                             timeout_ms = WARMUP_READY_TIMEOUT.as_millis(),
@@ -531,8 +535,14 @@ impl BarController {
                             self.focus.ensure_foreground(tok)
                         });
                     let stats = self.record_focus_path(focus_path);
+                    let show_elapsed_ms = started_at.elapsed().as_secs_f64() * 1000.0;
+                    app.state::<AppState>()
+                        .metrics
+                        .record_bar_show_ms(show_elapsed_ms);
+
                     tracing::info!(
                         monitor_scale = scale,
+                        show_ms = show_elapsed_ms,
                         ?focus_path,
                         used_fallback =
                             matches!(focus_path, FocusAcquisitionPath::AttachThreadInputFallback),

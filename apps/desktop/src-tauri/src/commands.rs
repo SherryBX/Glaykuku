@@ -5,6 +5,7 @@ use tauri::{AppHandle, State};
 
 use crate::app_state::AppState;
 use crate::error::AppError;
+use crate::metrics::MetricsSnapshot;
 use crate::window::bar::HideReason;
 
 const MAX_FRONTEND_LOG_LEN: usize = 2048;
@@ -55,6 +56,19 @@ pub fn hide_bar(
 #[tauri::command]
 pub fn bar_ready(state: State<'_, AppState>) {
     state.bar.mark_frontend_ready();
+}
+
+/// Reports frontend `bar:shown -> input focused` latency into the local metrics ring buffer.
+#[tauri::command]
+pub fn report_bar_focused(state: State<'_, AppState>, duration_ms: f64) {
+    state.metrics.record_bar_focus_ms(duration_ms);
+    tracing::debug!(focus_ms = duration_ms, "bar input focus latency recorded");
+}
+
+/// Returns local P50/P95/P99 latency metrics (never uploaded; local developer diagnostics only).
+#[tauri::command]
+pub fn gk_dump_metrics(state: State<'_, AppState>) -> MetricsSnapshot {
+    state.metrics.snapshot(state.bar.focus_stats())
 }
 
 /// Records an uncaught frontend error into the backend structured log.

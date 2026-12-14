@@ -28,3 +28,7 @@ export async function hideBar(reason: HideReason): Promise<void> {
 export async function notifyBarReady(): Promise<void> {
   await commands.barReady();
 }
+
+export async function reportBarFocused(durationMs: number): Promise<void> {
+  await commands.reportBarFocused(durationMs);
+}

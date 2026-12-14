@@ -23,6 +23,10 @@ export const commands = {
 	hideBar: (reason: HideReason, options?: InvokeOptions) => __TAURI_INVOKE<null>("hide_bar", { reason }, options),
 	/** Signals that the pre-warmed bar WebView2 frontend has painted its first frame. */
 	barReady: (options?: InvokeOptions) => __TAURI_INVOKE<void>("bar_ready", undefined, options),
+	/** Reports frontend `bar:shown -> input focused` latency into the local metrics ring buffer. */
+	reportBarFocused: (durationMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_bar_focused", { durationMs }, options),
+	/** Returns local P50/P95/P99 latency metrics (never uploaded; local developer diagnostics only). */
+	gkDumpMetrics: (options?: InvokeOptions) => __TAURI_INVOKE<MetricsSnapshot>("gk_dump_metrics", undefined, options),
 	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 
@@ -95,6 +99,24 @@ export type BarShown = {
 
 /**  Reason why the floating bar was hidden. */
 export type HideReason = "esc" | "blur" | "executed" | "toggle" | "shutdown";
+
+/**  Summary percentiles computed from a ring buffer of latency samples (milliseconds). */
+export type LatencySummary = {
+	count: number,
+	p50Ms: number | null,
+	p95Ms: number | null,
+	p99Ms: number | null,
+	maxMs: number | null,
+};
+
+/**  Complete local performance report returned by `gk_dump_metrics`. */
+export type MetricsSnapshot = {
+	barShow: LatencySummary,
+	barFocus: LatencySummary,
+	focusDirect: number,
+	focusFallback: number,
+	focusBlocked: number,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
