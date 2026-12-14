@@ -114,6 +114,16 @@ pub fn try_run() -> anyhow::Result<()> {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::new())
+        .on_window_event(|window, event| {
+            if window.label() == "bar" {
+                if let tauri::WindowEvent::Focused(focused) = event {
+                    let state = window.app_handle().state::<AppState>();
+                    state
+                        .bar
+                        .on_window_focus_changed(window.app_handle(), *focused);
+                }
+            }
+        })
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
             specta_builder.mount_events(app)?;

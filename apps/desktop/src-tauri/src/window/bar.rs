@@ -2,18 +2,23 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use gk_core::geometry::PositionMode;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
+use crate::app_state::AppState;
 use crate::commands::{BarHidden, BarShown};
 use crate::error::AppError;
 use crate::platform::{
     default_focus_provider, window_token_of, FocusAcquisitionPath, FocusProvider, WindowToken,
 };
 use crate::window::positioning::BarPositioner;
+
+/// Confirmation delay before hiding after `Focused(false)` to prevent flicker/IME false hides.
+pub const BLUR_CONFIRM_DELAY: Duration = Duration::from_millis(80);
 
 /// Lifecycle states of the Glaykuku floating bar window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +48,33 @@ pub const fn should_restore_previous_focus(reason: HideReason, restore_on_execut
         HideReason::Esc | HideReason::Toggle => true,
         HideReason::Executed => restore_on_execute,
     }
+}
+
+/// Pure guard deciding whether a debounced blur event should trigger auto-hide.
+#[must_use]
+pub const fn should_autohide_after_blur(
+    generation_matches: bool,
+    bar_visible: bool,
+    window_refocused: bool,
+    foreground_belongs_to_self: bool,
+    autohide_disabled: bool,
+) -> bool {
+    generation_matches
+        && bar_visible
+        && !window_refocused
+        && !foreground_belongs_to_self
+        && !autohide_disabled
+}
+
+/// Checks whether the developer override `GK_NO_AUTOHIDE=1` is active.
+#[must_use]
+pub fn is_autohide_disabled_by_env() -> bool {
+    std::env::var("GK_NO_AUTOHIDE")
+        .map(|v| {
+            let t = v.trim();
+            t == "1" || t.eq_ignore_ascii_case("true")
+        })
+        .unwrap_or(false)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -225,6 +257,7 @@ pub struct BarController {
     focus_direct_count: AtomicU64,
     focus_fallback_count: AtomicU64,
     focus_blocked_count: AtomicU64,
+    blur_generation: AtomicU64,
 }
 
 impl std::fmt::Debug for BarController {
@@ -251,7 +284,56 @@ impl BarController {
             focus_direct_count: AtomicU64::new(0),
             focus_fallback_count: AtomicU64::new(0),
             focus_blocked_count: AtomicU64::new(0),
+            blur_generation: AtomicU64::new(0),
         }
+    }
+
+    /// Handles `WindowEvent::Focused` for the `bar` window with 80ms debounced confirmation.
+    pub fn on_window_focus_changed(&self, app: &AppHandle, focused: bool) {
+        let generation = self.blur_generation.fetch_add(1, Ordering::AcqRel) + 1;
+        if focused {
+            tracing::trace!(
+                generation,
+                "bar window regained focus; cancelling pending blur"
+            );
+            return;
+        }
+        if is_autohide_disabled_by_env() {
+            tracing::debug!("skipping auto-hide because GK_NO_AUTOHIDE is enabled");
+            return;
+        }
+        if self.state() != BarState::Visible {
+            return;
+        }
+
+        let app_handle = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(BLUR_CONFIRM_DELAY).await;
+            let state = app_handle.state::<AppState>();
+            let gen_matches = state.bar.blur_generation.load(Ordering::Acquire) == generation;
+            let bar_visible = state.bar.state() == BarState::Visible;
+            let refocused = app_handle
+                .get_webview_window("bar")
+                .and_then(|w| w.is_focused().ok())
+                .unwrap_or(false);
+            let fg_self = state.bar.foreground_belongs_to_self();
+            let disabled = is_autohide_disabled_by_env();
+
+            if should_autohide_after_blur(gen_matches, bar_visible, refocused, fg_self, disabled) {
+                if let Err(err) = state.bar.hide(&app_handle, HideReason::Blur) {
+                    tracing::warn!(%err, "failed to auto-hide bar on blur");
+                }
+            } else {
+                tracing::trace!(
+                    gen_matches,
+                    bar_visible,
+                    refocused,
+                    fg_self,
+                    disabled,
+                    "suppressed blur auto-hide after confirmation delay"
+                );
+            }
+        });
     }
 
     /// Returns a snapshot of local focus acquisition path counts.
@@ -569,5 +651,25 @@ mod tests {
         assert_eq!(stats.fallback, 1);
         assert_eq!(stats.blocked, 1);
         assert!((stats.fallback_rate() - 0.25).abs() < 1e-9);
+    }
+
+    #[test]
+    fn autohide_guard_blocks_false_blur_triggers() {
+        // True external blur hides
+        assert!(should_autohide_after_blur(true, true, false, false, false));
+        // Refocused during 80ms debounce window (generation changed) -> stay open
+        assert!(!should_autohide_after_blur(
+            false, true, false, false, false
+        ));
+        // Bar already hidden -> no-op
+        assert!(!should_autohide_after_blur(
+            true, false, false, false, false
+        ));
+        // Window is focused again -> stay open
+        assert!(!should_autohide_after_blur(true, true, true, false, false));
+        // Focus moved to own flyout / avatar menu / settings window -> stay open
+        assert!(!should_autohide_after_blur(true, true, false, true, false));
+        // GK_NO_AUTOHIDE=1 active -> stay open
+        assert!(!should_autohide_after_blur(true, true, false, false, true));
     }
 }
