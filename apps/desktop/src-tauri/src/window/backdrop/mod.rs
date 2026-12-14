@@ -1,5 +1,7 @@
 //! Pluggable 12px backdrop strategy abstraction (ADR-0002).
 
+pub mod snapshot;
+
 use gk_core::geometry::PhysicalRect;
 use serde::{Deserialize, Serialize};
 

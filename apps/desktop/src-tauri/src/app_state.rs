@@ -1,11 +1,12 @@
 //! Shared application runtime state managed by Tauri.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::hotkey::HotkeyManager;
 use crate::logging::LogGuard;
 use crate::metrics::MetricsStore;
+use crate::window::backdrop::snapshot::SnapshotFrameStore;
 use crate::window::bar::BarController;
 
 #[cfg(windows)]
@@ -18,6 +19,7 @@ pub struct AppState {
     pub bar: BarController,
     pub hotkey: HotkeyManager,
     pub metrics: MetricsStore,
+    pub backdrop_frames: Arc<SnapshotFrameStore>,
     #[cfg(windows)]
     session_watcher: Mutex<Option<SessionWatcherHandle>>,
     log_guard: Mutex<Option<LogGuard>>,
@@ -43,10 +45,12 @@ impl AppState {
     /// Creates the default initialized application state.
     #[must_use]
     pub fn new() -> Self {
+        let backdrop_frames = Arc::new(SnapshotFrameStore::new());
         Self {
-            bar: BarController::new(),
+            bar: BarController::with_backdrop_store(Arc::clone(&backdrop_frames)),
             hotkey: HotkeyManager::new(),
             metrics: MetricsStore::new(),
+            backdrop_frames,
             #[cfg(windows)]
             session_watcher: Mutex::new(None),
             log_guard: Mutex::new(None),

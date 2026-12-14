@@ -63,21 +63,33 @@ impl BarPositioner {
 
     /// Positions and sizes `window` in physical pixels BEFORE calling `window.show()`.
     ///
-    /// Returns the resolved DPI scale factor.
+    /// Returns `(bar_surface_rect_physical, scale)` where `bar_surface_rect_physical` is the exact
+    /// physical screen rectangle of the visible 680×56 bar (excluding transparent shadow margins),
+    /// ensuring pixel-aligned SnapshotBlur capture at all DPI scales.
     ///
     /// # Errors
     /// Returns [`AppError`] if Tauri fails to set size or position.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     pub fn position_before_show(
         &self,
         window: &WebviewWindow,
         mode: PositionMode,
-    ) -> Result<f64, AppError> {
+    ) -> Result<(PhysicalRect, f64), AppError> {
         let settings = BarLayoutSettings {
             mode,
             ..BarLayoutSettings::default()
         };
         let Some((rect, scale)) = self.resolve_target_rect(&settings) else {
-            return Ok(window.scale_factor().unwrap_or(1.0));
+            let fallback_scale = window.scale_factor().unwrap_or(1.0);
+            return Ok((
+                PhysicalRect {
+                    x: 0,
+                    y: 0,
+                    width: (gk_core::geometry::DEFAULT_BAR_WIDTH * fallback_scale).round() as u32,
+                    height: (gk_core::geometry::BAR_HEIGHT * fallback_scale).round() as u32,
+                },
+                fallback_scale,
+            ));
         };
 
         window
@@ -87,14 +99,25 @@ impl BarPositioner {
             .set_position(PhysicalPosition::new(rect.x, rect.y))
             .map_err(|err| AppError::internal(format!("failed to position bar window: {err}")))?;
 
+        let margin_x_px = (gk_core::geometry::WINDOW_MARGIN_X * scale).round() as i32;
+        let margin_top_px = (gk_core::geometry::WINDOW_MARGIN_TOP * scale).round() as i32;
+        let bar_rect = PhysicalRect {
+            x: rect.x + margin_x_px,
+            y: rect.y + margin_top_px,
+            width: (settings.bar_width * scale).round().max(1.0) as u32,
+            height: (gk_core::geometry::BAR_HEIGHT * scale).round().max(1.0) as u32,
+        };
+
         tracing::debug!(
-            x = rect.x,
-            y = rect.y,
-            width = rect.width,
-            height = rect.height,
+            win_x = rect.x,
+            win_y = rect.y,
+            bar_x = bar_rect.x,
+            bar_y = bar_rect.y,
+            bar_w = bar_rect.width,
+            bar_h = bar_rect.height,
             scale,
             "positioned bar window before show"
         );
-        Ok(scale)
+        Ok((bar_rect, scale))
     }
 }

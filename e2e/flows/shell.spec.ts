@@ -86,7 +86,11 @@ test.describe('M01 Bar Shell lifecycle E2E flow', () => {
 
     // 1. Show bar -> search input automatically gains focus
     await page.evaluate(() => {
-      window.__gkMock?.emitEvent('bar-shown', { monitorScale: 1.0 });
+      window.__gkMock?.emitEvent('bar-shown', {
+        monitorScale: 1.0,
+        backdropKind: 'snapshot',
+        backdropUrl: null,
+      });
     });
 
     const input = page.getByRole('combobox');
@@ -115,7 +119,11 @@ test.describe('M01 Bar Shell lifecycle E2E flow', () => {
 
     // 5. Re-show bar -> input starts empty and focused
     await page.evaluate(() => {
-      window.__gkMock?.emitEvent('bar-shown', { monitorScale: 1.5 });
+      window.__gkMock?.emitEvent('bar-shown', {
+        monitorScale: 1.5,
+        backdropKind: 'snapshot',
+        backdropUrl: null,
+      });
     });
     await expect(input).toHaveValue('');
     await expect(input).toBeFocused();

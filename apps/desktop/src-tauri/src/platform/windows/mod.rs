@@ -1,5 +1,6 @@
-//! Windows-specific API wrappers (Win32 / DWM / HiDPI / Focus / Session / Theme / Fullscreen).
+//! Windows-specific API wrappers (Win32 / DWM / HiDPI / Focus / Session / Theme / Fullscreen / Capture).
 
+pub mod capture;
 pub mod focus;
 pub mod fullscreen;
 pub mod monitor;

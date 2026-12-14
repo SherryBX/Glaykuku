@@ -1,10 +1,10 @@
 //! Deterministic bar window state machine and single-entry `BarController`.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use gk_core::geometry::PositionMode;
+use gk_core::geometry::{PhysicalRect, PositionMode};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
@@ -14,6 +14,10 @@ use crate::commands::{BarHidden, BarShown};
 use crate::error::AppError;
 use crate::platform::{
     default_focus_provider, window_token_of, FocusAcquisitionPath, FocusProvider, WindowToken,
+};
+use crate::window::backdrop::snapshot::{SnapshotBackdropProvider, SnapshotFrameStore};
+use crate::window::backdrop::{
+    select_backdrop_kind, BackdropEnvironment, BackdropFrame, BackdropKind, BackdropProvider,
 };
 use crate::window::positioning::BarPositioner;
 
@@ -255,6 +259,7 @@ pub struct BarController {
     machine: Mutex<BarStateMachine>,
     positioner: BarPositioner,
     focus: Box<dyn FocusProvider>,
+    snapshot_provider: SnapshotBackdropProvider,
     previous_foreground: Mutex<Option<WindowToken>>,
     focus_direct_count: AtomicU64,
     focus_fallback_count: AtomicU64,
@@ -280,10 +285,17 @@ impl BarController {
     /// Creates a new controller initialized in [`BarState::Hidden`].
     #[must_use]
     pub fn new() -> Self {
+        Self::with_backdrop_store(Arc::new(SnapshotFrameStore::new()))
+    }
+
+    /// Creates a controller wired to a shared [`SnapshotFrameStore`] for `gk-backdrop://` serving.
+    #[must_use]
+    pub fn with_backdrop_store(store: Arc<SnapshotFrameStore>) -> Self {
         Self {
             machine: Mutex::new(BarStateMachine::new()),
             positioner: BarPositioner::default(),
             focus: default_focus_provider(),
+            snapshot_provider: SnapshotBackdropProvider::new(store),
             previous_foreground: Mutex::new(None),
             focus_direct_count: AtomicU64::new(0),
             focus_fallback_count: AtomicU64::new(0),
@@ -516,12 +528,37 @@ impl BarController {
                     };
                     let cfg = gk_storage::load_config(&gk_storage::default_config_path());
                     let mode = PositionMode::from_config_str(&cfg.position_mode);
-                    let scale = match self.positioner.position_before_show(&window, mode) {
-                        Ok(s) => s,
-                        Err(err) => {
-                            tracing::warn!(%err, "failed to position bar window; falling back");
-                            window.scale_factor().unwrap_or(1.0)
+                    let (bar_rect, scale) =
+                        match self.positioner.position_before_show(&window, mode) {
+                            Ok(result) => result,
+                            Err(err) => {
+                                tracing::warn!(%err, "failed to position bar window; falling back");
+                                (
+                                    PhysicalRect {
+                                        x: 0,
+                                        y: 0,
+                                        width: 680,
+                                        height: 56,
+                                    },
+                                    window.scale_factor().unwrap_or(1.0),
+                                )
+                            }
+                        };
+                    let backdrop_env = current_backdrop_environment();
+                    let env_override = std::env::var("GK_BACKDROP").ok();
+                    let backdrop_kind =
+                        select_backdrop_kind(env_override.as_deref(), None, backdrop_env);
+                    let backdrop_url = if backdrop_kind == BackdropKind::Snapshot {
+                        match self.snapshot_provider.prepare(bar_rect) {
+                            Ok(BackdropFrame::Image { asset_url }) => Some(asset_url),
+                            Ok(BackdropFrame::None) => None,
+                            Err(err) => {
+                                tracing::warn!(%err, "SnapshotBlur capture failed; continuing without frame");
+                                None
+                            }
                         }
+                    } else {
+                        None
                     };
                     if let Err(err) = window.show() {
                         self.lock_machine().abort_show();
@@ -543,6 +580,8 @@ impl BarController {
                     tracing::info!(
                         monitor_scale = scale,
                         show_ms = show_elapsed_ms,
+                        ?backdrop_kind,
+                        has_backdrop_frame = backdrop_url.is_some(),
                         ?focus_path,
                         used_fallback =
                             matches!(focus_path, FocusAcquisitionPath::AttachThreadInputFallback),
@@ -552,6 +591,8 @@ impl BarController {
                     );
                     let _ = BarShown {
                         monitor_scale: scale,
+                        backdrop_kind,
+                        backdrop_url,
                     }
                     .emit(app);
 
@@ -597,6 +638,23 @@ impl BarController {
         self.machine
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+fn current_backdrop_environment() -> BackdropEnvironment {
+    #[cfg(windows)]
+    {
+        let appearance = crate::platform::windows::theme::query_system_appearance();
+        BackdropEnvironment {
+            transparency_enabled: appearance.transparency_enabled,
+            high_contrast: appearance.high_contrast,
+            remote_session: appearance.remote_session,
+            battery_saver: false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        BackdropEnvironment::default()
     }
 }
 

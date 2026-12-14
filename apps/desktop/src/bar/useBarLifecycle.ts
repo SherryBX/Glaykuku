@@ -33,6 +33,7 @@ export function useBarLifecycle(
   callbacks: BarLifecycleCallbacks = {},
 ): void {
   const setVisible = useBarStore((state) => state.setVisible);
+  const setBackdrop = useBarStore((state) => state.setBackdrop);
   const reset = useBarStore((state) => state.reset);
 
   useEffect(() => {
@@ -51,6 +52,8 @@ export function useBarLifecycle(
             return;
           }
           const shownAt = performance.now();
+          document.documentElement.dataset['backdrop'] = event.payload.backdropKind;
+          setBackdrop(event.payload.backdropKind, event.payload.backdropUrl);
           setVisible(true);
           focusSearchInput(inputRef);
           measureAndReportFocusLatency(shownAt);
@@ -83,5 +86,5 @@ export function useBarLifecycle(
         unlisten();
       }
     };
-  }, [callbacks, inputRef, reset, setVisible]);
+  }, [callbacks, inputRef, reset, setBackdrop, setVisible]);
 }

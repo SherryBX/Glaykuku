@@ -132,8 +132,29 @@ pub fn try_run() -> anyhow::Result<()> {
 
     let app_state = AppState::new();
     app_state.set_log_guard(log_guard);
+    let backdrop_frames = std::sync::Arc::clone(&app_state.backdrop_frames);
 
     let app = tauri::Builder::default()
+        .register_uri_scheme_protocol(
+            window::backdrop::snapshot::BACKDROP_PROTOCOL_SCHEME,
+            move |_ctx, request| {
+                let path = request.uri().path();
+                if let Some(frame_id) = window::backdrop::snapshot::parse_frame_id_from_path(path) {
+                    if let Some(bmp) = backdrop_frames.get_frame(frame_id) {
+                        return tauri::http::Response::builder()
+                            .status(200)
+                            .header("Content-Type", "image/bmp")
+                            .header("Cache-Control", "no-store")
+                            .body(bmp)
+                            .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
+                    }
+                }
+                tauri::http::Response::builder()
+                    .status(404)
+                    .body(Vec::new())
+                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+            },
+        )
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_secondary_instance_args(app, &argv);
         }))
@@ -196,12 +217,18 @@ pub fn try_run() -> anyhow::Result<()> {
                 state.set_session_watcher(watcher);
             }
 
-            // Explicitly zero WebView2 DefaultBackgroundColor to eliminate first-show flash.
+            // Explicitly zero WebView2 DefaultBackgroundColor to eliminate first-show flash,
+            // and mark bar window WDA_EXCLUDEFROMCAPTURE so SnapshotBlur never captures itself.
             if let Some(bar_window) = app.get_webview_window("bar") {
                 if let Err(err) =
                     bar_window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)))
                 {
                     tracing::warn!(%err, "failed to set transparent WebView2 background color");
+                }
+                #[cfg(windows)]
+                if let Some(token) = platform::window_token_of(&bar_window) {
+                    let excluded = platform::windows::capture::exclude_window_from_capture(token.0);
+                    tracing::debug!(excluded, "configured WDA_EXCLUDEFROMCAPTURE on bar window");
                 }
             }
 

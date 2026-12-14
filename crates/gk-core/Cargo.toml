@@ -9,3 +9,10 @@ description = "Platform-independent core types, matching, ranking, and privacy h
 [dependencies]
 serde.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+
+[[bench]]
+name = "blur_bench"
+harness = false

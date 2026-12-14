@@ -41,7 +41,7 @@ export const commands = {
 /** Events */
 export const events = {
 	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
-	barShown: makeEvent<BarShown, BarShown>("bar-shown"),
+	barShown: makeEvent<BarShown_Serialize, BarShown_Deserialize>("bar-shown"),
 };
 
 /** Built-in Tauri events */
@@ -87,14 +87,35 @@ export type AppError = {
 	message: string,
 };
 
+/**  Active backdrop rendering strategy for the Glaykuku floating bar. */
+export type BackdropKind = 
+/**  Captures and blurs the desktop behind the bar immediately before show (12px anti-aliased). */
+"snapshot" | 
+/**  Native Windows DWM Acrylic / transient window backdrop (system 8px corner fallback). */
+"dwm" | 
+/**  Opaque solid surface fallback (reduced transparency, RDP, battery saver, high contrast). */
+"solid";
+
 /**  Emitted when the floating bar window is hidden. */
 export type BarHidden = {
 	reason: HideReason,
 };
 
 /**  Emitted when the floating bar window is shown. */
-export type BarShown = {
+export type BarShown = BarShown_Serialize | BarShown_Deserialize;
+
+/**  Emitted when the floating bar window is shown. */
+export type BarShown_Deserialize = {
 	monitorScale: number | null,
+	backdropKind: BackdropKind,
+	backdropUrl?: string | null,
+};
+
+/**  Emitted when the floating bar window is shown. */
+export type BarShown_Serialize = {
+	monitorScale: number | null,
+	backdropKind: BackdropKind,
+	backdropUrl: string | null,
 };
 
 /**  Reason why the floating bar was hidden. */

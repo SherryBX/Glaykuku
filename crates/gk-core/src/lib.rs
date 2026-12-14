@@ -1,5 +1,6 @@
 //! Core platform-independent domain primitives for Glaykuku.
 
+pub mod blur;
 pub mod geometry;
 pub mod launch;
 

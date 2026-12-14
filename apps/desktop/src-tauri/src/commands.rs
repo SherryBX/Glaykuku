@@ -6,6 +6,7 @@ use tauri::{AppHandle, State};
 use crate::app_state::AppState;
 use crate::error::AppError;
 use crate::metrics::MetricsSnapshot;
+use crate::window::backdrop::BackdropKind;
 use crate::window::bar::HideReason;
 
 const MAX_FRONTEND_LOG_LEN: usize = 2048;
@@ -15,6 +16,8 @@ const MAX_FRONTEND_LOG_LEN: usize = 2048;
 #[serde(rename_all = "camelCase")]
 pub struct BarShown {
     pub monitor_scale: f64,
+    pub backdrop_kind: BackdropKind,
+    pub backdrop_url: Option<String>,
 }
 
 /// Emitted when the floating bar window is hidden.

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { notifyBarReady } from '../ipc/client';
+import { useBarStore } from '../state/barStore';
 import { Avatar } from './Avatar';
 import { BarShell } from './BarShell';
 import { SearchIcon } from './SearchIcon';
@@ -14,6 +15,7 @@ export interface BarAppProps {
 
 export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}) {
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const backdropUrl = useBarStore((state) => state.backdropUrl);
 
   useBarLifecycle(inputRef);
 
@@ -31,6 +33,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   return (
     <BarShell
       leftSlot={<SearchIcon />}
+      backdropImageUrl={backdropUrl}
       rightSlot={
         <Avatar
           src={avatarSrc ?? null}

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { BackdropKind } from '@glaykuku/ipc-types';
 import type { Locale } from '../i18n';
 
 export interface BarResultSummary {
@@ -13,11 +14,14 @@ export interface BarState {
   selectedIndex: number;
   visible: boolean;
   locale: Locale;
+  backdropKind: BackdropKind;
+  backdropUrl: string | null;
   setQuery: (query: string) => void;
   setResults: (results: BarResultSummary[]) => void;
   setSelectedIndex: (index: number) => void;
   setVisible: (visible: boolean) => void;
   setLocale: (locale: Locale) => void;
+  setBackdrop: (kind: BackdropKind, url: string | null) => void;
   reset: () => void;
 }
 
@@ -27,6 +31,8 @@ const initialState = {
   selectedIndex: 0,
   visible: false,
   locale: 'zh-CN' as Locale,
+  backdropKind: 'snapshot' as BackdropKind,
+  backdropUrl: null as string | null,
 };
 
 export const useBarStore = create<BarState>((set) => ({
@@ -48,6 +54,9 @@ export const useBarStore = create<BarState>((set) => ({
   },
   setLocale: (locale) => {
     set({ locale });
+  },
+  setBackdrop: (backdropKind, backdropUrl) => {
+    set({ backdropKind, backdropUrl });
   },
   reset: () => {
     set({ query: '', results: [], selectedIndex: 0 });
