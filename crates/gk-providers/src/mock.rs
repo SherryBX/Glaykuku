@@ -8,7 +8,7 @@ use std::time::Duration;
 use async_trait::async_trait;
 use gk_core::frecency::{now_epoch_secs, FrecencyCache};
 use gk_core::matching::FuzzyMatcher;
-use gk_core::pinyin::PinyinIndexEntry;
+use gk_core::pinyin::{expand_mixed_query_to_pinyin, is_hanzi, PinyinIndexEntry};
 use gk_core::provider::{
     Provider, ProviderError, ProviderTier, ResultSink, SearchContext, Trigger,
 };
@@ -425,6 +425,28 @@ impl Provider for MockProvider {
         let q_lower = q_text.to_lowercase();
         let now = now_epoch_secs();
 
+        // Precompile patterns ONCE per keystroke instead of 30k times across 10k entries.
+        let full_pattern = FuzzyMatcher::compile_pattern(q_text);
+        let compact_q: String = q_text
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .flat_map(char::to_lowercase)
+            .collect();
+        let compact_pattern = if compact_q.is_empty() {
+            None
+        } else {
+            Some(FuzzyMatcher::compile_pattern(&compact_q))
+        };
+        let query_has_hanzi = q_text.chars().any(is_hanzi);
+        let query_has_ascii = q_text.chars().any(|c| c.is_ascii_alphanumeric());
+        let mixed = if query_has_hanzi && query_has_ascii {
+            let expanded = expand_mixed_query_to_pinyin(q_text);
+            let pat = FuzzyMatcher::compile_pattern(&expanded);
+            Some((expanded, pat))
+        } else {
+            None
+        };
+
         // Zero-allocation scoring pass across all 10k entries: only materialize Strings and
         // Action vectors for the final top-K winners so 1-letter queries stay sub-millisecond.
         struct ScoredEntry {
@@ -441,7 +463,16 @@ impl Provider for MockProvider {
             if idx % 512 == 0 && cancel.is_cancelled() {
                 return Err(ProviderError::Cancelled);
             }
-            let Some(m) = entry.pinyin.match_query(&mut matcher, q_text) else {
+            let Some(m) = entry.pinyin.match_precompiled(
+                &mut matcher,
+                q_text,
+                &full_pattern,
+                &compact_q,
+                compact_pattern.as_ref(),
+                mixed.as_ref().map(|(s, p)| (s.as_str(), p)),
+                query_has_hanzi,
+                query_has_ascii,
+            ) else {
                 continue;
             };
             id_buf.clear();

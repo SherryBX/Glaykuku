@@ -10,6 +10,7 @@ pub mod merge;
 pub mod pinyin;
 pub mod provider;
 pub mod ranking;
+pub mod search_index;
 pub mod types;
 
 use serde::{Deserialize, Serialize};

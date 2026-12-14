@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gk_core::engine::{QueryEngine, QueryEngineConfig};
+use gk_providers::local_windows::register_real_windows_providers;
 use gk_providers::mock::{
     register_default_mock_providers, MockLatencyController, DEFAULT_MOCK_CATALOG_SIZE,
 };
@@ -80,17 +81,22 @@ impl AppState {
         });
         let providers = Arc::new(ProviderRegistry::new());
         let dev_latencies = Arc::new(MockLatencyController::new());
-        register_default_mock_providers(
-            &providers,
-            frecency.cache(),
-            Arc::clone(&dev_latencies),
-            catalog_size,
-        );
+        if cfg!(test) {
+            register_default_mock_providers(
+                &providers,
+                frecency.cache(),
+                Arc::clone(&dev_latencies),
+                catalog_size,
+            );
+        } else {
+            register_real_windows_providers(&providers, frecency.cache());
+        }
 
         let engine_config = if cfg!(debug_assertions) {
             QueryEngineConfig {
-                // Unoptimized debug builds scan 10k entries slower than release; avoid premature cutoffs in dev.
-                local_budget_override: Some(std::time::Duration::from_millis(80)),
+                // Allow comfortable local/file budgets in unoptimized debug builds while release keeps strict 8ms/30ms.
+                local_budget_override: Some(std::time::Duration::from_millis(60)),
+                files_budget_override: Some(std::time::Duration::from_millis(120)),
                 ..QueryEngineConfig::default()
             }
         } else {

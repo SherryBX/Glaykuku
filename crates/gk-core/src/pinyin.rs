@@ -3,6 +3,7 @@
 //! Precomputes up to 8 polyphone key combinations per title (`MAX_POLYPHONE_VARIANTS`) together
 //! with character-index maps back to the original Unicode title so highlighted spans stay exact.
 
+use nucleo_matcher::pattern::Pattern;
 use pinyin::ToPinyinMulti;
 
 use crate::matching::{FuzzyMatcher, MatchOutcome};
@@ -28,8 +29,10 @@ pub struct PinyinIndexEntry {
     pub initial_variants: Vec<PinyinKeyVariant>,
 }
 
+/// Returns `true` if `ch` is a CJK Unified Ideograph (Hanzi).
 #[inline]
-fn is_hanzi(ch: char) -> bool {
+#[must_use]
+pub fn is_hanzi(ch: char) -> bool {
     matches!(ch as u32,
         0x3400..=0x4DBF
         | 0x4E00..=0x9FFF
@@ -181,14 +184,59 @@ impl PinyinIndexEntry {
         if trimmed.is_empty() {
             return None;
         }
+        let full_pattern = FuzzyMatcher::compile_pattern(trimmed);
+        let compact_q: String = trimmed
+            .chars()
+            .filter(|c| !c.is_whitespace())
+            .flat_map(char::to_lowercase)
+            .collect();
+        let compact_pattern = if compact_q.is_empty() {
+            None
+        } else {
+            Some(FuzzyMatcher::compile_pattern(&compact_q))
+        };
+        let query_has_hanzi = trimmed.chars().any(is_hanzi);
+        let query_has_ascii = trimmed.chars().any(|c| c.is_ascii_alphanumeric());
+        let mixed = if query_has_hanzi && query_has_ascii {
+            let expanded = expand_mixed_query_to_pinyin(trimmed);
+            let pat = FuzzyMatcher::compile_pattern(&expanded);
+            Some((expanded, pat))
+        } else {
+            None
+        };
+        self.match_precompiled(
+            matcher,
+            trimmed,
+            &full_pattern,
+            &compact_q,
+            compact_pattern.as_ref(),
+            mixed.as_ref().map(|(s, p)| (s.as_str(), p)),
+            query_has_hanzi,
+            query_has_ascii,
+        )
+    }
 
-        let mut best = matcher.score_and_indices(trimmed, &self.title);
+    /// Zero-compilation hot-loop variant reusing precompiled `Pattern`s across thousands of entries.
+    #[allow(clippy::too_many_arguments)]
+    pub fn match_precompiled(
+        &self,
+        matcher: &mut FuzzyMatcher,
+        trimmed: &str,
+        full_pattern: &Pattern,
+        compact_q: &str,
+        compact_pattern: Option<&Pattern>,
+        mixed_expanded: Option<(&str, &Pattern)>,
+        query_has_hanzi: bool,
+        query_has_ascii: bool,
+    ) -> Option<MatchOutcome> {
+        if trimmed.is_empty() {
+            return None;
+        }
+
+        let mut best = matcher.match_compiled(trimmed, full_pattern, &self.title);
         if !self.has_hanzi {
             return best;
         }
-
-        let query_has_hanzi = trimmed.chars().any(is_hanzi);
-        let query_has_ascii = trimmed.chars().any(|c| c.is_ascii_alphanumeric());
 
         // Pure Hanzi query -> direct match on title only.
         if query_has_hanzi && !query_has_ascii {
@@ -196,47 +244,38 @@ impl PinyinIndexEntry {
         }
 
         // Mixed Hanzi + ASCII query (e.g. "微x", "wei信", "qq音乐"):
-        // Require every literal Hanzi character in query to appear in order in `self.title`,
-        // then expand Hanzi in query into its primary pinyin and match against `full_variants`.
         if query_has_hanzi && query_has_ascii {
             if !hanzi_subsequence_exists(trimmed, &self.title) {
                 return best;
             }
-            let expanded = expand_mixed_query_to_pinyin(trimmed);
-            let pattern = FuzzyMatcher::compile_pattern(&expanded);
-            for variant in &self.full_variants {
-                if let Some(m) = matcher.match_compiled(&expanded, &pattern, &variant.key) {
-                    let mapped = map_indices_to_original(&m.indices, &variant.char_map);
-                    // Slightly discount compared to exact literal title match, still strong.
-                    let adjusted = (m.score * 0.96).clamp(0.01, 0.97);
-                    update_best(&mut best, adjusted, mapped);
+            if let Some((expanded, pattern)) = mixed_expanded {
+                for variant in &self.full_variants {
+                    if let Some(m) = matcher.match_compiled(expanded, pattern, &variant.key) {
+                        let mapped = map_indices_to_original(&m.indices, &variant.char_map);
+                        let adjusted = (m.score * 0.96).clamp(0.01, 0.97);
+                        update_best(&mut best, adjusted, mapped);
+                    }
                 }
             }
             return best;
         }
 
         // Pure ASCII / alphanumeric query (e.g., "wx", "weixin", "cq", "qqyy", "wyy").
-        let compact_q: String = trimmed
-            .chars()
-            .filter(|c| !c.is_whitespace())
-            .flat_map(char::to_lowercase)
-            .collect();
+        let Some(pattern) = compact_pattern else {
+            return best;
+        };
         if compact_q.is_empty() {
             return best;
         }
 
-        let pattern = FuzzyMatcher::compile_pattern(&compact_q);
-
         // 1. Initials match (e.g., "wx" -> "微信", "wyy" -> "网易云音乐", "cq" -> "重庆").
-        //    Secondary/archaic polyphone readings (variant_idx > 0, e.g. 信=shen) take a mild
-        //    tie-break discount so primary readings & direct Latin acronyms ("ws" -> WebStorm) win.
         for (variant_idx, variant) in self.initial_variants.iter().enumerate() {
-            if let Some(m) = matcher.match_compiled(&compact_q, &pattern, &variant.key) {
+            if let Some(m) = matcher.match_compiled(compact_q, pattern, &variant.key) {
                 let mapped = map_indices_to_original(&m.indices, &variant.char_map);
                 let polyphone_penalty = if variant_idx == 0 { 0.0 } else { 0.05 };
                 let bonus = if variant.key == compact_q {
                     0.95 - polyphone_penalty
-                } else if variant.key.starts_with(&compact_q) {
+                } else if variant.key.starts_with(compact_q) {
                     (m.score * 0.94).max(0.86) - polyphone_penalty
                 } else {
                     m.score * 0.85 - polyphone_penalty
@@ -247,12 +286,12 @@ impl PinyinIndexEntry {
 
         // 2. Full pinyin match (e.g., "weixin" -> "微信", "wangyiyun" -> "网易云音乐").
         for (variant_idx, variant) in self.full_variants.iter().enumerate() {
-            if let Some(m) = matcher.match_compiled(&compact_q, &pattern, &variant.key) {
+            if let Some(m) = matcher.match_compiled(compact_q, pattern, &variant.key) {
                 let mapped = map_indices_to_original(&m.indices, &variant.char_map);
                 let polyphone_penalty = if variant_idx == 0 { 0.0 } else { 0.04 };
                 let bonus = if variant.key == compact_q {
                     0.97 - polyphone_penalty
-                } else if variant.key.starts_with(&compact_q) {
+                } else if variant.key.starts_with(compact_q) {
                     (m.score * 0.95).max(0.88) - polyphone_penalty
                 } else {
                     m.score * 0.82 - polyphone_penalty
@@ -276,7 +315,9 @@ fn hanzi_subsequence_exists(query: &str, title: &str) -> bool {
     true
 }
 
-fn expand_mixed_query_to_pinyin(query: &str) -> String {
+/// Expands mixed Hanzi + ASCII query into lowercase primary pinyin for precompiled search.
+#[must_use]
+pub fn expand_mixed_query_to_pinyin(query: &str) -> String {
     let mut out = String::with_capacity(query.len() * 2);
     for ch in query.chars() {
         if let Some(multi) = ch.to_pinyin_multi() {

@@ -1,5 +1,7 @@
 //! Search provider traits, registry, trigger routing, and built-in/mock providers.
 
+pub mod calculator;
+pub mod local_windows;
 pub mod mock;
 pub mod registry;
 pub mod triggers;

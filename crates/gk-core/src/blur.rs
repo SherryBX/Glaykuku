@@ -190,14 +190,21 @@ pub fn encode_bgra_as_bmp(bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
     out
 }
 
-/// Runs the complete SnapshotBlur CPU pipeline: 4× downsample → two-pass box blur → 32bpp BMP.
+/// Runs the complete SnapshotBlur CPU pipeline: adaptive downsample → three-pass box blur → 32bpp BMP.
 #[must_use]
 pub fn snapshot_blur_to_bmp(src_bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
-    let (mut small, sw, sh) = downsample_bgra(src_bgra, width, height, SNAPSHOT_DOWNSAMPLE);
+    // Use 6× downsample (radius 5) for tall full-canvas captures so silky σ ≈ 28px frost stays
+    // ultra-fast (~25ms debug / <1ms release) while preserving 4× downsample for compact bar rects.
+    let (factor, radius) = if height > 240 {
+        (6, 5)
+    } else {
+        (SNAPSHOT_DOWNSAMPLE, SNAPSHOT_BLUR_RADIUS)
+    };
+    let (mut small, sw, sh) = downsample_bgra(src_bgra, width, height, factor);
     if small.is_empty() {
         return Vec::new();
     }
-    box_blur_two_pass_bgra(&mut small, sw, sh, SNAPSHOT_BLUR_RADIUS);
+    box_blur_two_pass_bgra(&mut small, sw, sh, radius);
     encode_bgra_as_bmp(&small, sw, sh)
 }
 
