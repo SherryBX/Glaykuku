@@ -1,6 +1,7 @@
 {
   "bar.ariaLabel": "Glaykuku Search",
   "bar.placeholder": "Search or run a command...",
+  "bar.avatarLabel": "Profile and menu",
   "bar.noResultsHint": "Enter → Search with default engine",
   "settings.title": "Glaykuku Settings"
 }

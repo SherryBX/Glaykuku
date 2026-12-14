@@ -1,0 +1,69 @@
+/*
+ * Borderless 34px circular avatar (docs/01-design-spec.md §1 & §8).
+ * Hard constraint: no border, no halo, no box-shadow, no background plate, no status dot,
+ * and no visual hover change so the bar stays completely quiet.
+ */
+
+.avatarButton {
+  position: relative;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gk-avatar-size);
+  height: var(--gk-avatar-size);
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: var(--gk-avatar-radius);
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  overflow: hidden;
+  cursor: pointer;
+  appearance: none;
+}
+
+.avatarButton:hover,
+.avatarButton:active {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.avatarButton:focus-visible {
+  outline: var(--gk-focus-ring-width) solid var(--gk-accent);
+  outline-offset: var(--gk-focus-ring-offset);
+}
+
+.avatarImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--gk-avatar-radius);
+  object-fit: cover;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.avatarFallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--gk-avatar-radius);
+  background: linear-gradient(135deg, var(--gk-accent), var(--gk-accent-secondary));
+  color: var(--gk-text-primary);
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+  font-weight: var(--gk-font-weight-chip-title);
+  line-height: 1;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
