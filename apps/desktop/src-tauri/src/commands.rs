@@ -3,6 +3,8 @@
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
+use gk_core::types::{ExecuteOutcome, QueryBatch, ResultItem};
+
 use crate::app_state::AppState;
 use crate::error::AppError;
 use crate::metrics::MetricsSnapshot;
@@ -68,6 +70,65 @@ pub struct BarShown {
 #[serde(rename_all = "camelCase")]
 pub struct BarHidden {
     pub reason: HideReason,
+}
+
+/// Emitted whenever the query engine publishes initial or incremental search results.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct QueryResults {
+    pub seq: u32,
+    pub items: Vec<ResultItem>,
+    pub done: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
+}
+
+impl From<QueryBatch> for QueryResults {
+    fn from(batch: QueryBatch) -> Self {
+        Self {
+            seq: batch.seq,
+            items: batch.items,
+            done: batch.done,
+            hint: batch.hint,
+        }
+    }
+}
+
+/// Submits a search query with monotonic sequence `seq`; results arrive via `query-results` events.
+///
+/// # Errors
+/// Returns [`AppError`] if dispatching the query fails.
+#[tauri::command]
+pub fn query(app: AppHandle, text: String, seq: u32) -> Result<(), AppError> {
+    use tauri_specta::Event as _;
+    let _ = text;
+    let payload = QueryResults {
+        seq,
+        items: Vec::new(),
+        done: true,
+        hint: None,
+    };
+    payload
+        .emit(&app)
+        .map_err(|err| AppError::internal(format!("failed to emit query results: {err}")))
+}
+
+/// Executes an action on a candidate item and returns the resulting hide/focus directive.
+///
+/// # Errors
+/// Returns [`AppError`] if `item_id` or `action_id` is empty or execution fails.
+#[tauri::command]
+pub fn execute(
+    item_id: String,
+    action_id: String,
+    _query_prefix: Option<String>,
+) -> Result<ExecuteOutcome, AppError> {
+    if item_id.trim().is_empty() || action_id.trim().is_empty() {
+        return Err(AppError::invalid_argument(
+            "item_id and action_id must not be empty",
+        ));
+    }
+    Ok(ExecuteOutcome::hide_and_restore())
 }
 
 /// Connectivity verification command returning `"pong <name>"`.

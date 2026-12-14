@@ -3,6 +3,7 @@
 pub mod blur;
 pub mod geometry;
 pub mod launch;
+pub mod types;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;

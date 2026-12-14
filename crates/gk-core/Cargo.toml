@@ -8,10 +8,12 @@ description = "Platform-independent core types, matching, ranking, and privacy h
 
 [dependencies]
 serde.workspace = true
+specta.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
+serde_json.workspace = true
 
 [[bench]]
 name = "blur_bench"

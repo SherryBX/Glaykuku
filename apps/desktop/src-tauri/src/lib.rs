@@ -29,6 +29,8 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::report_bar_focused,
         commands::gk_dump_metrics,
         commands::get_appearance,
+        commands::query,
+        commands::execute,
         commands::log_frontend_error,
         commands::__test_toggle,
     ];
@@ -40,6 +42,8 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::report_bar_focused,
         commands::gk_dump_metrics,
         commands::get_appearance,
+        commands::query,
+        commands::execute,
         commands::log_frontend_error,
     ];
 
@@ -49,6 +53,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::BarShown,
             commands::BarHidden,
             commands::AppearanceState,
+            commands::QueryResults,
         ])
 }
 

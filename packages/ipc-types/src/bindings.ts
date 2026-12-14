@@ -30,6 +30,20 @@ export const commands = {
 	/** Returns the current system appearance and degradation snapshot. */
 	getAppearance: (options?: InvokeOptions) => __TAURI_INVOKE<AppearanceState>("get_appearance", undefined, options),
 	/**
+	 * Submits a search query with monotonic sequence `seq`; results arrive via `query-results` events.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if dispatching the query fails.
+	 */
+	query: (text: string, seq: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("query", { text, seq }, options),
+	/**
+	 * Executes an action on a candidate item and returns the resulting hide/focus directive.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if `item_id` or `action_id` is empty or execution fails.
+	 */
+	execute: (itemId: string, actionId: string, queryPrefix: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ExecuteOutcome_Serialize>("execute", { itemId, actionId, queryPrefix }, options),
+	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 
 	 * Callers must never pass raw user search queries or clipboard contents.
@@ -45,6 +59,7 @@ export const events = {
 	appearanceState: makeEvent<AppearanceState, AppearanceState>("appearance-state"),
 	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
 	barShown: makeEvent<BarShown_Serialize, BarShown_Deserialize>("bar-shown"),
+	queryResults: makeEvent<QueryResults_Serialize, QueryResults_Deserialize>("query-results"),
 };
 
 /** Built-in Tauri events */
@@ -84,6 +99,40 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**
+ *  Executable action attached to a [`ResultItem`].
+ * 
+ *  `ResultItem::actions[0]` is always the primary action invoked by `Enter`;
+ *  `actions[1]` (if present) is the secondary action invoked by `Ctrl+Enter`.
+ */
+export type Action = Action_Serialize | Action_Deserialize;
+
+/**
+ *  Executable action attached to a [`ResultItem`].
+ * 
+ *  `ResultItem::actions[0]` is always the primary action invoked by `Enter`;
+ *  `actions[1]` (if present) is the secondary action invoked by `Ctrl+Enter`.
+ */
+export type Action_Deserialize = {
+	id: string,
+	title: string,
+	shortcut?: string | null,
+	dangerous?: boolean,
+};
+
+/**
+ *  Executable action attached to a [`ResultItem`].
+ * 
+ *  `ResultItem::actions[0]` is always the primary action invoked by `Enter`;
+ *  `actions[1]` (if present) is the secondary action invoked by `Ctrl+Enter`.
+ */
+export type Action_Serialize = {
+	id: string,
+	title: string,
+	shortcut?: string,
+	dangerous?: boolean,
+};
+
 /**  Structured IPC error returned to the frontend. */
 export type AppError = {
 	code: string,
@@ -136,8 +185,63 @@ export type BarShown_Serialize = {
 	backdropUrl: string | null,
 };
 
+/**  Specification for opening a detached `680×(56+420)` view on execution (M03-17). */
+export type DetachedViewSpec = DetachedViewSpec_Serialize | DetachedViewSpec_Deserialize;
+
+/**  Specification for opening a detached `680×(56+420)` view on execution (M03-17). */
+export type DetachedViewSpec_Deserialize = {
+	providerId: string,
+	itemId: string,
+	title: string,
+	payload?: string | null,
+};
+
+/**  Specification for opening a detached `680×(56+420)` view on execution (M03-17). */
+export type DetachedViewSpec_Serialize = {
+	providerId: string,
+	itemId: string,
+	title: string,
+	payload?: string,
+};
+
+/**  Result returned by executing an item action. */
+export type ExecuteOutcome = ExecuteOutcome_Serialize | ExecuteOutcome_Deserialize;
+
+/**  Result returned by executing an item action. */
+export type ExecuteOutcome_Deserialize = {
+	/**  Whether the floating bar should hide immediately after execution. */
+	hide: boolean,
+	/**  Whether the previously focused external window should regain focus after hiding. */
+	restoreFocus: boolean,
+	/**  Optional short status feedback (or error/toast text) surfaced to the UI. */
+	message?: string | null,
+	/**  When set, instructs the bar to expand into a detached view instead of hiding. */
+	detachedView?: DetachedViewSpec_Deserialize | null,
+};
+
+/**  Result returned by executing an item action. */
+export type ExecuteOutcome_Serialize = {
+	/**  Whether the floating bar should hide immediately after execution. */
+	hide: boolean,
+	/**  Whether the previously focused external window should regain focus after hiding. */
+	restoreFocus: boolean,
+	/**  Optional short status feedback (or error/toast text) surfaced to the UI. */
+	message?: string,
+	/**  When set, instructs the bar to expand into a detached view instead of hiding. */
+	detachedView?: DetachedViewSpec_Serialize,
+};
+
 /**  Reason why the floating bar was hidden. */
 export type HideReason = "esc" | "blur" | "executed" | "toggle" | "shutdown";
+
+/**  Icon descriptor for a search result item. */
+export type IconRef = 
+/**  Local filesystem image or extracted executable/shortcut icon path. */
+{ kind: "file"; path: string } | 
+/**  Built-in monochrome/accent SVG glyph name rendered by the frontend. */
+{ kind: "builtin"; name: string } | 
+/**  Remote or custom-scheme icon URL. */
+{ kind: "url"; url: string };
 
 /**  Summary percentiles computed from a ring buffer of latency samples (milliseconds). */
 export type LatencySummary = {
@@ -156,6 +260,90 @@ export type MetricsSnapshot = {
 	focusFallback: number,
 	focusBlocked: number,
 };
+
+/**  Emitted whenever the query engine publishes initial or incremental search results. */
+export type QueryResults = QueryResults_Serialize | QueryResults_Deserialize;
+
+/**  Emitted whenever the query engine publishes initial or incremental search results. */
+export type QueryResults_Deserialize = {
+	seq: number,
+	items: ResultItem_Deserialize[],
+	done: boolean,
+	hint?: string | null,
+};
+
+/**  Emitted whenever the query engine publishes initial or incremental search results. */
+export type QueryResults_Serialize = {
+	seq: number,
+	items: ResultItem_Serialize[],
+	done: boolean,
+	hint?: string,
+};
+
+/**
+ *  Unified search candidate returned by a provider and rendered by the bar UI.
+ * 
+ *  Frontend incremental updates MUST preserve user selection by tracking [`ResultItem::id`]
+ *  rather than positional index so late slow-provider merges never cause cursor jumps.
+ */
+export type ResultItem = ResultItem_Serialize | ResultItem_Deserialize;
+
+/**
+ *  Unified search candidate returned by a provider and rendered by the bar UI.
+ * 
+ *  Frontend incremental updates MUST preserve user selection by tracking [`ResultItem::id`]
+ *  rather than positional index so late slow-provider merges never cause cursor jumps.
+ */
+export type ResultItem_Deserialize = {
+	/**  Globally unique stable identifier formatted as `"{provider_id}:{stable_key}"`. */
+	id: string,
+	providerId: string,
+	title: string,
+	subtitle?: string | null,
+	icon?: IconRef | null,
+	score: number | null,
+	completion?: string | null,
+	actions: Action_Deserialize[],
+	view?: ResultView,
+	/**  Optional deduplication key shared across providers (e.g., canonical executable path). */
+	dedupeKey?: string | null,
+	/**  Matched Unicode character indices in `title` for UI highlight rendering. */
+	matchIndices?: number[],
+	/**  Normalized provider priority `[0.0, 1.0]` used as deterministic tie-breaker. */
+	providerPriority?: number | null,
+};
+
+/**
+ *  Unified search candidate returned by a provider and rendered by the bar UI.
+ * 
+ *  Frontend incremental updates MUST preserve user selection by tracking [`ResultItem::id`]
+ *  rather than positional index so late slow-provider merges never cause cursor jumps.
+ */
+export type ResultItem_Serialize = {
+	/**  Globally unique stable identifier formatted as `"{provider_id}:{stable_key}"`. */
+	id: string,
+	providerId: string,
+	title: string,
+	subtitle?: string,
+	icon?: IconRef,
+	score: number | null,
+	completion?: string,
+	actions: Action_Serialize[],
+	view?: ResultView,
+	/**  Optional deduplication key shared across providers (e.g., canonical executable path). */
+	dedupeKey?: string,
+	/**  Matched Unicode character indices in `title` for UI highlight rendering. */
+	matchIndices?: number[],
+	/**  Normalized provider priority `[0.0, 1.0]` used as deterministic tie-breaker. */
+	providerPriority?: number | null,
+};
+
+/**  Display surface hint for a result item (ADR-0003). */
+export type ResultView = 
+/**  Rendered inline inside the single-row command bar chip (default). */
+"inline" | 
+/**  Expands smoothly into a detached `680×(56+420)` panel view on execution (clipboard, AI, plugins). */
+"detached";
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
