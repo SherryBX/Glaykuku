@@ -53,7 +53,7 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-> Detailed setup and troubleshooting instructions will be maintained in `docs/dev-setup.md`.
+> For full prerequisites, debugging instructions, and troubleshooting, see [docs/dev-setup.md](docs/dev-setup.md).
 
 ## License
 
