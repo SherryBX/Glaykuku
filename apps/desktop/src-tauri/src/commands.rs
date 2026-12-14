@@ -51,6 +51,12 @@ pub fn hide_bar(
     state.bar.hide(&app, reason)
 }
 
+/// Signals that the pre-warmed bar WebView2 frontend has painted its first frame.
+#[tauri::command]
+pub fn bar_ready(state: State<'_, AppState>) {
+    state.bar.mark_frontend_ready();
+}
+
 /// Records an uncaught frontend error into the backend structured log.
 ///
 /// Callers must never pass raw user search queries or clipboard contents.

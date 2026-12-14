@@ -24,6 +24,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         .commands(collect_commands![
             commands::ping,
             commands::hide_bar,
+            commands::bar_ready,
             commands::log_frontend_error,
         ])
         .events(collect_events![commands::BarShown, commands::BarHidden])
@@ -150,6 +151,15 @@ pub fn try_run() -> anyhow::Result<()> {
 
             if let Err(err) = tray::setup_tray(app.handle(), &cfg.locale) {
                 tracing::error!(%err, "failed to initialize system tray");
+            }
+
+            // Explicitly zero WebView2 DefaultBackgroundColor to eliminate first-show flash.
+            if let Some(bar_window) = app.get_webview_window("bar") {
+                if let Err(err) =
+                    bar_window.set_background_color(Some(tauri::window::Color(0, 0, 0, 0)))
+                {
+                    tracing::warn!(%err, "failed to set transparent WebView2 background color");
+                }
             }
 
             // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).

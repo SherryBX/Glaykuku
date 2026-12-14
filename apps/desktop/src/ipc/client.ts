@@ -24,3 +24,7 @@ export async function pingBackend(name: string): Promise<string> {
 export async function hideBar(reason: HideReason): Promise<void> {
   await commands.hideBar(reason);
 }
+
+export async function notifyBarReady(): Promise<void> {
+  await commands.barReady();
+}

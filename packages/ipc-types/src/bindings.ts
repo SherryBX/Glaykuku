@@ -21,6 +21,8 @@ export const commands = {
 	 * Returns [`AppError`] if the underlying window hide operation fails.
 	 */
 	hideBar: (reason: HideReason, options?: InvokeOptions) => __TAURI_INVOKE<null>("hide_bar", { reason }, options),
+	/** Signals that the pre-warmed bar WebView2 frontend has painted its first frame. */
+	barReady: (options?: InvokeOptions) => __TAURI_INVOKE<void>("bar_ready", undefined, options),
 	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 

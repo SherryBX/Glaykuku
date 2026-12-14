@@ -1,8 +1,8 @@
 //! Deterministic bar window state machine and single-entry `BarController`.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Condvar, Mutex};
+use std::time::{Duration, Instant};
 
 use gk_core::geometry::PositionMode;
 use serde::{Deserialize, Serialize};
@@ -19,6 +19,8 @@ use crate::window::positioning::BarPositioner;
 
 /// Confirmation delay before hiding after `Focused(false)` to prevent flicker/IME false hides.
 pub const BLUR_CONFIRM_DELAY: Duration = Duration::from_millis(80);
+/// Maximum time `show()` waits for initial WebView2 first-frame paint before proceeding.
+pub const WARMUP_READY_TIMEOUT: Duration = Duration::from_millis(300);
 
 /// Lifecycle states of the Glaykuku floating bar window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -258,6 +260,8 @@ pub struct BarController {
     focus_fallback_count: AtomicU64,
     focus_blocked_count: AtomicU64,
     blur_generation: AtomicU64,
+    frontend_ready: AtomicBool,
+    ready_signal: (Mutex<bool>, Condvar),
 }
 
 impl std::fmt::Debug for BarController {
@@ -285,7 +289,56 @@ impl BarController {
             focus_fallback_count: AtomicU64::new(0),
             focus_blocked_count: AtomicU64::new(0),
             blur_generation: AtomicU64::new(0),
+            frontend_ready: AtomicBool::new(false),
+            ready_signal: (Mutex::new(false), Condvar::new()),
         }
+    }
+
+    /// Marks the pre-warmed WebView2 bar frontend as ready after its first paint.
+    pub fn mark_frontend_ready(&self) {
+        if self.frontend_ready.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let (lock, cvar) = &self.ready_signal;
+        let mut ready = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        *ready = true;
+        cvar.notify_all();
+        tracing::info!("bar WebView2 frontend reported first-frame ready");
+    }
+
+    /// Returns whether the pre-warmed frontend has signaled readiness.
+    #[must_use]
+    pub fn is_frontend_ready(&self) -> bool {
+        self.frontend_ready.load(Ordering::Acquire)
+    }
+
+    /// Waits up to `timeout` for the frontend to signal first-frame readiness.
+    ///
+    /// Fast path is a single atomic load when already warmed up.
+    pub fn wait_until_frontend_ready(&self, timeout: Duration) -> bool {
+        if self.is_frontend_ready() {
+            return true;
+        }
+        let deadline = Instant::now() + timeout;
+        let (lock, cvar) = &self.ready_signal;
+        let mut ready = lock
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        while !*ready {
+            let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
+                return false;
+            };
+            let (guard, wait_res) = cvar
+                .wait_timeout(ready, remaining)
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            ready = guard;
+            if wait_res.timed_out() {
+                return *ready;
+            }
+        }
+        true
     }
 
     /// Handles `WindowEvent::Focused` for the `bar` window with 80ms debounced confirmation.
@@ -447,6 +500,12 @@ impl BarController {
             match current {
                 TransitionDirective::NoOp => return Ok(()),
                 TransitionDirective::StartShow => {
+                    if !self.wait_until_frontend_ready(WARMUP_READY_TIMEOUT) {
+                        tracing::warn!(
+                            timeout_ms = WARMUP_READY_TIMEOUT.as_millis(),
+                            "bar frontend did not report ready within warmup budget; showing anyway"
+                        );
+                    }
                     let Some(window) = app.get_webview_window("bar") else {
                         self.lock_machine().abort_show();
                         return Err(AppError::new("WINDOW_NOT_FOUND", "bar window not found"));
@@ -671,5 +730,27 @@ mod tests {
         assert!(!should_autohide_after_blur(true, true, false, true, false));
         // GK_NO_AUTOHIDE=1 active -> stay open
         assert!(!should_autohide_after_blur(true, true, false, false, true));
+    }
+
+    #[test]
+    fn warmup_readiness_gate_wakes_immediately_and_times_out_safely() {
+        let controller = std::sync::Arc::new(BarController::new());
+        assert!(!controller.is_frontend_ready());
+
+        // Timeout cleanly if nobody signals
+        assert!(!controller.wait_until_frontend_ready(Duration::from_millis(15)));
+
+        // Signal from another thread wakes waiter well before timeout
+        let cloned = std::sync::Arc::clone(&controller);
+        let handle = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(10));
+            cloned.mark_frontend_ready();
+        });
+        assert!(controller.wait_until_frontend_ready(Duration::from_millis(200)));
+        handle.join().expect("signal thread finishes");
+
+        // Subsequent calls take atomic fast path
+        assert!(controller.is_frontend_ready());
+        assert!(controller.wait_until_frontend_ready(Duration::from_millis(0)));
     }
 }
