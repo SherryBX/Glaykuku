@@ -1,6 +1,13 @@
-import { commands, events, type AppError, type BarShown } from '@glaykuku/ipc-types';
+import {
+  commands,
+  events,
+  type AppError,
+  type BarHidden,
+  type BarShown,
+  type HideReason,
+} from '@glaykuku/ipc-types';
 
-export { commands, events, type AppError, type BarShown };
+export { commands, events, type AppError, type BarHidden, type BarShown, type HideReason };
 
 export function isAppError(value: unknown): value is AppError {
   if (typeof value !== 'object' || value === null) {
@@ -12,4 +19,8 @@ export function isAppError(value: unknown): value is AppError {
 
 export async function pingBackend(name: string): Promise<string> {
   return commands.ping(name);
+}
+
+export async function hideBar(reason: HideReason): Promise<void> {
+  await commands.hideBar(reason);
 }
