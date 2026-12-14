@@ -1,6 +1,12 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
+use gk_core::frecency::FrecencyCache;
 use gk_core::matching::FuzzyMatcher;
+use gk_core::merge::merge_and_sort;
 use gk_core::pinyin::PinyinIndexEntry;
+use gk_core::ranking::{
+    compute_composite_score, detect_exact_and_prefix, RankingSignals, RankingWeights,
+};
+use gk_core::types::{Action, QueryBatch, ResultItem, ResultView};
 
 fn generate_10k_titles() -> Vec<String> {
     let base = [
@@ -74,5 +80,73 @@ fn bench_pinyin_index_2k(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_fuzzy_match_10k, bench_pinyin_index_2k);
+fn bench_full_10k_query_rank_merge_serialize(c: &mut Criterion) {
+    let mut titles = generate_10k_titles();
+    // Mix in Chinese titles so Pinyin + ASCII paths both run across the 10k catalog.
+    for (idx, t) in titles.iter_mut().enumerate().step_by(5) {
+        *t = format!("微信工具集 {idx}");
+    }
+    let indexed: Vec<(String, PinyinIndexEntry)> = titles
+        .into_iter()
+        .enumerate()
+        .map(|(i, t)| (format!("mock:{i}"), PinyinIndexEntry::build(t)))
+        .collect();
+    let frecency = FrecencyCache::new();
+    frecency.record("vsc", "mock:0", 1_700_000_000);
+    let weights = RankingWeights::default();
+    let mut matcher = FuzzyMatcher::new();
+
+    c.bench_function("full_10k_match_pinyin_rank_merge_serialize", |b| {
+        b.iter(|| {
+            let mut hits = Vec::with_capacity(64);
+            for (id, entry) in &indexed {
+                if let Some(m) = entry.match_query(&mut matcher, "vsc") {
+                    let (exact, prefix) = detect_exact_and_prefix("vsc", &entry.title);
+                    let f = frecency.score_for_query("vsc", id, 1_700_000_010);
+                    let score = compute_composite_score(
+                        &RankingSignals {
+                            match_score: m.score,
+                            frecency_score: f,
+                            provider_priority: 0.85,
+                            context_boost: 0.0,
+                            exact_match: exact,
+                            prefix_match: prefix,
+                        },
+                        &weights,
+                    );
+                    hits.push(ResultItem {
+                        id: id.clone(),
+                        provider_id: "mock".to_owned(),
+                        title: entry.title.clone(),
+                        subtitle: Some("App".to_owned()),
+                        icon: None,
+                        score,
+                        completion: None,
+                        actions: vec![Action::new("open", "Open")],
+                        view: ResultView::Inline,
+                        dedupe_key: None,
+                        match_indices: m.indices,
+                        provider_priority: 0.85,
+                    });
+                }
+            }
+            let top20 = merge_and_sort(hits, 20);
+            let batch = QueryBatch {
+                seq: 1,
+                items: top20,
+                done: true,
+                hint: None,
+            };
+            let json = serde_json::to_string(&batch).unwrap_or_default();
+            black_box(json.len())
+        });
+    });
+}
+
+criterion_group!(
+    benches,
+    bench_fuzzy_match_10k,
+    bench_pinyin_index_2k,
+    bench_full_10k_query_rank_merge_serialize
+);
 criterion_main!(benches);

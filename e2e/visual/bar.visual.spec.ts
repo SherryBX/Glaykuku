@@ -28,13 +28,25 @@ interface VisualAppearanceOptions {
   highContrast?: boolean;
   transparencyEnabled?: boolean;
   lightWallpaper?: boolean;
+  holdLoading?: boolean;
+  mockResults?: Array<Record<string, unknown>>;
 }
 
 async function mountVisualStage(page: Page, opts: VisualAppearanceOptions): Promise<void> {
   await page.addInitScript(
     (init) => {
       const callbacks = new Map<number, (event: unknown) => void>();
+      const listeners = new Map<string, Array<{ id: number; handler: (e: unknown) => void }>>();
       let nextId = 1;
+      const emitEvent = (eventName: string, payload: unknown) => {
+        const list = listeners.get(eventName) ?? [];
+        for (const item of list) {
+          item.handler({ event: eventName, id: item.id, payload });
+        }
+      };
+      (window as unknown as Record<string, unknown>).__TAURI_EVENT_PLUGIN_INTERNALS__ = {
+        unregisterListener: () => undefined,
+      };
       (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {
         transformCallback: (fn: (event: unknown) => void) => {
           const id = nextId++;
@@ -44,7 +56,7 @@ async function mountVisualStage(page: Page, opts: VisualAppearanceOptions): Prom
         unregisterCallback: (id: number) => {
           callbacks.delete(id);
         },
-        invoke: async (cmd: string) => {
+        invoke: async (cmd: string, args: Record<string, unknown> = {}) => {
           if (cmd === 'get_appearance') {
             return {
               theme: init.theme,
@@ -58,7 +70,26 @@ async function mountVisualStage(page: Page, opts: VisualAppearanceOptions): Prom
             };
           }
           if (cmd === 'plugin:event|listen') {
-            return nextId++;
+            const eventName = String(args['event']);
+            const handlerId = Number(args['handler']);
+            const fn = callbacks.get(handlerId);
+            if (fn) {
+              const bucket = listeners.get(eventName) ?? [];
+              bucket.push({ id: handlerId, handler: fn });
+              listeners.set(eventName, bucket);
+            }
+            return handlerId;
+          }
+          if (cmd === 'query') {
+            const seq = Number(args['seq'] ?? 0);
+            if (!init.holdLoading) {
+              emitEvent('query-results', {
+                seq,
+                items: init.mockResults,
+                done: true,
+              });
+            }
+            return null;
           }
           return null;
         },
@@ -69,6 +100,8 @@ async function mountVisualStage(page: Page, opts: VisualAppearanceOptions): Prom
       backdropKind: opts.backdropKind,
       highContrast: opts.highContrast ?? false,
       transparencyEnabled: opts.transparencyEnabled ?? opts.backdropKind !== 'solid',
+      holdLoading: opts.holdLoading ?? false,
+      mockResults: opts.mockResults ?? [],
     },
   );
 
@@ -263,6 +296,86 @@ test.describe('M02 Visual Regression Baselines (12px Single-Row Bar)', () => {
       await mountVisualStage(page, { theme: 'dark', backdropKind: 'snapshot' });
       await assertDesignSpecGeometry(page);
       await expect(page).toHaveScreenshot('idle-dark-2x.png', { scale: 'device' });
+    });
+  });
+
+  test.describe('M03 Inline Chip, Ghost Completion, Loading & ActionFlyout Baselines', () => {
+    const sampleResults = [
+      {
+        id: 'mock:vscode',
+        providerId: 'mock',
+        title: 'Visual Studio Code',
+        subtitle: '应用',
+        icon: { kind: 'builtin', name: 'code' },
+        score: 0.96,
+        completion: 'Visual Studio Code',
+        actions: [
+          { id: 'open', title: '打开', shortcut: 'Enter' },
+          { id: 'reveal', title: '打开所在位置', shortcut: 'Ctrl+Enter' },
+          { id: 'uninstall', title: '卸载应用', dangerous: true },
+        ],
+      },
+      {
+        id: 'mock:wechat',
+        providerId: 'mock',
+        title: '微信',
+        subtitle: '应用',
+        icon: { kind: 'builtin', name: 'message' },
+        score: 0.9,
+        actions: [{ id: 'open', title: '打开', shortcut: 'Enter' }],
+      },
+    ];
+
+    test('inline chip with ghost completion (single-row)', async ({ page }) => {
+      await mountVisualStage(page, {
+        theme: 'dark',
+        backdropKind: 'snapshot',
+        mockResults: sampleResults,
+      });
+      await page.getByRole('combobox').fill('Visual S');
+      await expect(page.getByTestId('gk-inline-chip')).toBeVisible();
+      await expect(page.getByTestId('gk-ghost-completion')).toBeVisible();
+      await assertDesignSpecGeometry(page);
+      await expect(page).toHaveScreenshot('inline-chip-with-ghost.png');
+    });
+
+    test('inline no-results fallback hint', async ({ page }) => {
+      await mountVisualStage(page, {
+        theme: 'dark',
+        backdropKind: 'snapshot',
+        mockResults: [],
+      });
+      await page.getByRole('combobox').fill('notfoundxyz');
+      await expect(page.getByTestId('gk-inline-no-results')).toBeVisible();
+      await assertDesignSpecGeometry(page);
+      await expect(page).toHaveScreenshot('inline-no-results.png');
+    });
+
+    test('loading spinner replaces search icon while slow provider runs', async ({ page }) => {
+      await mountVisualStage(page, {
+        theme: 'dark',
+        backdropKind: 'snapshot',
+        holdLoading: true,
+      });
+      await page.getByRole('combobox').fill('slowquery');
+      await expect(page.getByTestId('gk-search-loading')).toBeVisible();
+      await assertDesignSpecGeometry(page);
+      await expect(page).toHaveScreenshot('inline-loading-spinner.png');
+    });
+
+    test('on-demand 12px ActionFlyout opened via Ctrl+K', async ({ page }) => {
+      await page.setViewportSize({ width: 760, height: 320 });
+      await mountVisualStage(page, {
+        theme: 'dark',
+        backdropKind: 'snapshot',
+        mockResults: sampleResults,
+      });
+      const input = page.getByRole('combobox');
+      await input.fill('Visual S');
+      await expect(page.getByTestId('gk-inline-chip')).toBeVisible();
+      await input.press('Control+k');
+      await expect(page.getByTestId('gk-action-flyout')).toBeVisible();
+      await expect(page).toHaveScreenshot('action-flyout-open.png');
     });
   });
 });
