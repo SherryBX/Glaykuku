@@ -17,6 +17,7 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "gen:ipc": "cargo run -p glaykuku-desktop --bin gen-ipc",
     "prepare": "lefthook install"
   },
   "devDependencies": {

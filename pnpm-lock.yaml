@@ -38,6 +38,9 @@ importers:
 
   apps/desktop:
     dependencies:
+      '@glaykuku/ipc-types':
+        specifier: workspace:*
+        version: link:../../packages/ipc-types
       '@tauri-apps/api':
         specifier: ^2.5.0
         version: 2.13.0
@@ -69,6 +72,16 @@ importers:
       vite:
         specifier: ^6.3.5
         version: 6.4.6(@types/node@22.20.8)
+
+  packages/ipc-types:
+    dependencies:
+      '@tauri-apps/api':
+        specifier: ^2.5.0
+        version: 2.13.0
+    devDependencies:
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
 
 packages:
 

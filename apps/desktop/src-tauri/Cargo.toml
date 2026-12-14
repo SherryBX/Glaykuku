@@ -10,6 +10,14 @@ description = "Glaykuku Windows floating launcher desktop shell"
 name = "glaykuku_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+[[bin]]
+name = "glaykuku-desktop"
+path = "src/main.rs"
+
+[[bin]]
+name = "gen-ipc"
+path = "src/bin/gen-ipc.rs"
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
@@ -19,5 +27,13 @@ gk-core.workspace = true
 gk-plugin-host.workspace = true
 gk-providers.workspace = true
 gk-storage.workspace = true
+serde.workspace = true
+specta.workspace = true
+specta-typescript.workspace = true
 tauri = { version = "2", features = [] }
+tauri-specta.workspace = true
+thiserror.workspace = true
 tracing.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
