@@ -1,0 +1,104 @@
+@keyframes gk-flyout-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--gk-flyout-translate-y), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.wrap {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.flyout {
+  position: relative;
+  width: var(--gk-flyout-width);
+  padding: var(--gk-flyout-pad);
+  border-radius: var(--gk-flyout-radius);
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  background: var(--gk-surface-flyout);
+  box-shadow: var(--gk-shadow);
+  will-change: transform, opacity;
+  animation: gk-flyout-enter var(--gk-duration-flyout) var(--gk-ease-out) both;
+}
+
+.flyout::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-flyout-radius);
+  padding: 1px;
+  background: var(--gk-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.list {
+  position: relative;
+  z-index: 3;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.itemButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--gk-flyout-item-height);
+  padding: 0 var(--gk-chip-pad-x);
+  border: 0;
+  border-radius: var(--gk-chip-radius);
+  background: transparent;
+  color: var(--gk-text-chip-title);
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+  font-weight: var(--gk-font-weight-chip-title);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.itemButton:hover,
+.itemSelected {
+  background: var(--gk-surface-chip-hover);
+}
+
+.itemDanger {
+  color: var(--gk-danger);
+}
+
+.shortcut {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-shortcut);
+  color: var(--gk-text-chip-sub);
+  background: var(--gk-kbd-bg);
+  border-radius: var(--gk-control-radius);
+  padding: var(--gk-shortcut-pad-y) var(--gk-shortcut-pad-x);
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flyout {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .flyout {
+  animation: none;
+}

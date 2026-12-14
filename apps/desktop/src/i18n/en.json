@@ -3,5 +3,16 @@
   "bar.placeholder": "Search or run a command...",
   "bar.avatarLabel": "Profile and menu",
   "bar.noResultsHint": "Enter → Search with default engine",
+  "bar.hint.calc": "Type a math expression",
+  "bar.hint.commands": "Type a system command",
+  "bar.hint.files": "Type a file name or path",
+  "bar.hint.clipboard": "Search clipboard history",
+  "bar.hint.ai": "Ask AI anything",
+  "bar.hint.translate": "Type text to translate",
+  "bar.confirmDangerous": "Press Enter again to confirm",
+  "bar.actionsTitle": "Actions",
+  "bar.detachedPlaceholder": "Detached view container (provider / plugin surface)",
+  "bar.detachedEscHint": "Press Esc to collapse",
+  "bar.resultsListLabel": "Search results",
   "settings.title": "Glaykuku Settings"
 }

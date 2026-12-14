@@ -1,0 +1,111 @@
+@keyframes gk-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--gk-flyout-translate-y), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.panel {
+  position: relative;
+  width: var(--gk-bar-width);
+  max-height: var(--gk-panel-max-height);
+  padding: var(--gk-panel-pad);
+  border-radius: var(--gk-flyout-radius);
+  overflow-y: auto;
+  overflow-x: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  background: var(--gk-surface-flyout);
+  box-shadow: var(--gk-shadow);
+  will-change: transform, opacity;
+  animation: gk-panel-enter var(--gk-duration-flyout) var(--gk-ease-out) both;
+}
+
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-flyout-radius);
+  padding: 1px;
+  background: var(--gk-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.list {
+  position: relative;
+  z-index: 3;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--gk-bar-gap);
+  width: 100%;
+  height: var(--gk-panel-row-height);
+  padding: 0 var(--gk-chip-pad-x);
+  border-radius: var(--gk-panel-row-radius);
+  color: var(--gk-text-primary);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.row:hover,
+.rowSelected {
+  background: var(--gk-surface-chip);
+}
+
+.icon {
+  width: var(--gk-chip-icon);
+  height: var(--gk-chip-icon);
+  flex-shrink: 0;
+  color: var(--gk-icon-color);
+}
+
+.meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+  font-weight: var(--gk-font-weight-chip-title);
+  color: var(--gk-text-chip-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtitle {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-text-chip-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .panel {
+  animation: none;
+}

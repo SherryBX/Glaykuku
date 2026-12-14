@@ -3,5 +3,16 @@
   "bar.placeholder": "搜索应用、文件或运行命令…",
   "bar.avatarLabel": "个人资料与菜单",
   "bar.noResultsHint": "回车 → 使用默认搜索引擎搜索",
+  "bar.hint.calc": "输入要计算的表达式",
+  "bar.hint.commands": "输入系统命令",
+  "bar.hint.files": "输入文件名或路径",
+  "bar.hint.clipboard": "搜索剪贴板历史",
+  "bar.hint.ai": "输入要向 AI 提问的内容",
+  "bar.hint.translate": "输入要翻译的文本",
+  "bar.confirmDangerous": "再按一次 Enter 确认执行",
+  "bar.actionsTitle": "操作列表",
+  "bar.detachedPlaceholder": "独立视图容器（由 Provider / 插件渲染）",
+  "bar.detachedEscHint": "按 Esc 收回单条栏",
+  "bar.resultsListLabel": "搜索结果列表",
   "settings.title": "Glaykuku 设置"
 }

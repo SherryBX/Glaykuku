@@ -1,0 +1,130 @@
+@keyframes gk-chip-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--gk-chip-translate-x), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gk-chip-gap);
+  height: var(--gk-chip-height);
+  max-width: 100%;
+  padding: 0 var(--gk-chip-pad-x);
+  border-radius: var(--gk-chip-radius);
+  background: var(--gk-surface-chip);
+  color: var(--gk-text-chip-title);
+  box-sizing: border-box;
+  border: 0;
+  cursor: pointer;
+  will-change: transform, opacity;
+  animation: gk-chip-enter var(--gk-duration-chip) var(--gk-ease-out) both;
+}
+
+.chip:hover {
+  background: var(--gk-surface-chip-hover);
+}
+
+.chip:active {
+  background: var(--gk-surface-chip-active);
+}
+
+.chip:focus-visible {
+  outline: var(--gk-focus-ring-width) solid var(--gk-accent);
+  outline-offset: var(--gk-focus-ring-offset);
+}
+
+.chipDanger {
+  background: var(--gk-danger-surface);
+  color: var(--gk-danger);
+}
+
+.chipHint {
+  cursor: default;
+  background: transparent;
+  color: var(--gk-text-chip-sub);
+  padding-right: 0;
+}
+
+.chipError {
+  cursor: default;
+  background: var(--gk-danger-surface);
+  color: var(--gk-danger);
+}
+
+.icon {
+  width: var(--gk-chip-icon);
+  height: var(--gk-chip-icon);
+  flex-shrink: 0;
+  color: var(--gk-icon-color);
+  display: block;
+}
+
+.textGroup {
+  display: flex;
+  align-items: baseline;
+  gap: var(--gk-chip-meta-gap);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.title {
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+  font-weight: var(--gk-font-weight-chip-title);
+  line-height: var(--gk-line-height-chip);
+  color: var(--gk-text-chip-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subtitle {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-chip-sub);
+  font-weight: var(--gk-font-weight-chip-sub);
+  line-height: var(--gk-line-height-chip);
+  color: var(--gk-text-chip-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.counter {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-text-chip-sub);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dangerText {
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-sub);
+  font-weight: var(--gk-font-weight-chip-title);
+  color: var(--gk-danger);
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chip {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .chip {
+  animation: none;
+}

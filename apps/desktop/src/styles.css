@@ -20,6 +20,8 @@ body,
 .gk-search-input {
   flex: 1;
   min-width: 0;
+  margin: 0;
+  padding: 0;
   border: 0;
   outline: none;
   background: transparent;

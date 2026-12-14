@@ -1,0 +1,24 @@
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  white-space: pre;
+  pointer-events: none;
+  font-family: var(--gk-font-display);
+  font-size: var(--gk-font-size-input);
+  font-weight: var(--gk-font-weight-input);
+  font-optical-sizing: auto;
+  font-feature-settings: var(--gk-font-feature-input);
+  letter-spacing: var(--gk-letter-spacing-input);
+  line-height: var(--gk-line-height-input);
+}
+
+.prefixMirror {
+  visibility: hidden;
+}
+
+.suffix {
+  color: var(--gk-text-ghost);
+}

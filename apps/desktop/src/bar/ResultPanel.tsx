@@ -1,0 +1,73 @@
+import { useT } from '../i18n';
+import type { SearchResultItem } from '../ipc/client';
+import { ResultIcon } from './ResultIcon';
+import styles from './ResultPanel.module.css';
+
+export const PANEL_MAX_ROWS = 8;
+
+export interface ResultPanelProps {
+  results: SearchResultItem[];
+  selectedIndex: number;
+  onSelectIndex: (index: number) => void;
+  onExecuteIndex: (index: number) => void;
+}
+
+/**
+ * Optional Panel Mode result list (ADR-0003; disabled by default).
+ * Shows at most 8 rows (48px row height, 8px selected row radius) when the user opts into Panel Mode
+ * and the query is non-empty.
+ */
+export function ResultPanel({
+  results,
+  selectedIndex,
+  onSelectIndex,
+  onExecuteIndex,
+}: ResultPanelProps) {
+  const t = useT();
+  const visibleRows = results.slice(0, PANEL_MAX_ROWS);
+
+  if (visibleRows.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className={styles.panel} data-testid="gk-result-panel">
+      <ul
+        id="gk-result-listbox"
+        className={styles.list}
+        role="listbox"
+        aria-label={t('bar.resultsListLabel')}
+      >
+        {visibleRows.map((item, idx) => {
+          const isSelected = idx === selectedIndex;
+          const rowCls = [styles.row, isSelected ? styles.rowSelected : undefined]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <li
+              key={item.id}
+              id={`gk-panel-option-${String(idx)}`}
+              role="option"
+              aria-selected={isSelected}
+              className={rowCls}
+              data-testid={`gk-panel-row-${String(idx)}`}
+              onMouseEnter={() => {
+                onSelectIndex(idx);
+              }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onExecuteIndex(idx);
+              }}
+            >
+              <ResultIcon icon={item.icon} className={styles.icon ?? ''} />
+              <div className={styles.meta}>
+                <span className={styles.title}>{item.title}</span>
+                {item.subtitle ? <span className={styles.subtitle}>{item.subtitle}</span> : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

@@ -1,0 +1,99 @@
+@keyframes gk-detached-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--gk-flyout-translate-y), 0) scale(var(--gk-show-scale-from));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--gk-bar-width);
+  height: var(--gk-detached-height);
+  padding: var(--gk-detached-pad);
+  border-radius: var(--gk-flyout-radius);
+  overflow: hidden;
+  isolation: isolate;
+  box-sizing: border-box;
+  background: var(--gk-surface-flyout);
+  box-shadow: var(--gk-shadow);
+  will-change: transform, opacity;
+  animation: gk-detached-enter var(--gk-duration-detached) var(--gk-ease-out) both;
+}
+
+.container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-flyout-radius);
+  padding: 1px;
+  background: var(--gk-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--gk-chip-pad-x);
+}
+
+.title {
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+  font-weight: var(--gk-font-weight-chip-title);
+  color: var(--gk-text-primary);
+}
+
+.escHint {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-text-chip-sub);
+}
+
+.body {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  overflow-y: auto;
+  border-radius: var(--gk-panel-row-radius);
+  padding: var(--gk-detached-pad);
+  background: var(--gk-surface-chip);
+  color: var(--gk-text-chip-title);
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-title);
+}
+
+.body:focus-visible {
+  outline: var(--gk-focus-ring-width) solid var(--gk-accent);
+  outline-offset: var(--gk-focus-ring-offset);
+}
+
+.meta {
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-text-chip-sub);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .container {
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .container {
+  animation: none;
+}
