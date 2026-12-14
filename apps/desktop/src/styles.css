@@ -1,4 +1,5 @@
 @import './design/tokens.css';
+@import './design/material.css';
 
 html,
 body,
@@ -10,30 +11,9 @@ body,
   overflow: hidden;
   background: transparent;
   font-family: var(--gk-font-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
   user-select: none;
-}
-
-.gk-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  background: transparent;
-}
-
-.gk-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--gk-bar-gap);
-  width: var(--gk-bar-width);
-  height: var(--gk-bar-height);
-  padding-left: var(--gk-bar-pad-left);
-  padding-right: var(--gk-bar-pad-right);
-  box-sizing: border-box;
-  border-radius: var(--gk-bar-radius);
-  background: var(--gk-tint);
-  box-shadow: var(--gk-inner-highlight), var(--gk-shadow);
 }
 
 .gk-search-input {
@@ -48,6 +28,8 @@ body,
   font-size: var(--gk-font-size-input);
   font-weight: var(--gk-font-weight-input);
   letter-spacing: var(--gk-letter-spacing-input);
+  text-shadow: var(--gk-text-shadow);
+  line-height: 1.3;
 }
 
 .gk-search-input::placeholder {

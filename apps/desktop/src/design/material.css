@@ -1,0 +1,90 @@
+/*
+ * Glaykuku 6-Layer Acrylic Optical Glass Material
+ * Layers (bottom -> top):
+ *   0. Snapshot blurred backdrop (.gk-material-snapshot)
+ *   1. Gradient optical tint + backdrop filter + outer shadow + inner caustics (.gk-material)
+ *   2. Top-left radial glass sheen (.gk-material-sheen)
+ *   3. Frosted fractal micro-noise (.gk-material::after)
+ *   4. Directional 1px specular rim via mask-composite exclude (.gk-material::before)
+ *   5. Interactive bar foreground content (z-index >= 4)
+ */
+
+.gk-material {
+  background: var(--gk-tint);
+  backdrop-filter: var(--gk-backdrop);
+  -webkit-backdrop-filter: var(--gk-backdrop);
+  box-shadow: var(--gk-shadow), var(--gk-inner-highlight);
+}
+
+.gk-material-snapshot {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-bar-radius);
+  background-image: var(--gk-snapshot-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.gk-material-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-bar-radius);
+  background: var(--gk-sheen);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gk-material::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-bar-radius);
+  opacity: var(--gk-noise-opacity);
+  mix-blend-mode: overlay;
+  background-image: var(--gk-noise-image);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.gk-material::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--gk-bar-radius);
+  padding: 1px;
+  background: var(--gk-rim);
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 3;
+}
+
+[data-backdrop='solid'] .gk-material-snapshot,
+[data-reduced-transparency='true'] .gk-material-snapshot,
+[data-high-contrast='true'] .gk-material-snapshot {
+  display: none;
+}
+
+[data-backdrop='dwm'] .gk-material {
+  box-shadow: var(--gk-inner-highlight);
+}
+
+[data-high-contrast='true'] .gk-material::before {
+  background: var(--gk-rim-solid);
+}
+
+@media (forced-colors: active) {
+  .gk-material-snapshot {
+    display: none;
+  }
+
+  .gk-material::before {
+    background: var(--gk-rim-solid);
+  }
+}
