@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+Glaykuku-Plan/
+pnpm-lock.yaml
+packages/ipc-types/src/bindings.ts
+*.md

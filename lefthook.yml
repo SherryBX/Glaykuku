@@ -1,0 +1,17 @@
+pre-commit:
+  parallel: true
+  commands:
+    prettier:
+      glob: '*.{ts,tsx,js,jsx,mjs,cjs,css,json}'
+      run: pnpm exec prettier --check {staged_files}
+    eslint:
+      glob: '*.{ts,tsx,js,jsx,mjs,cjs}'
+      run: pnpm exec eslint {staged_files}
+    rustfmt:
+      glob: '*.rs'
+      run: cargo fmt --all -- --check
+
+commit-msg:
+  commands:
+    conventional-commits:
+      run: node scripts/check-commit-msg.mjs {1}

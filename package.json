@@ -2,6 +2,7 @@
   "name": "glaykuku",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "description": "A lightweight, Windows-native floating command launcher built with Tauri 2, Rust, and React.",
   "license": "MIT",
   "packageManager": "pnpm@11.7.0",
@@ -11,9 +12,22 @@
   "scripts": {
     "dev": "pnpm --filter desktop dev",
     "build": "pnpm --filter desktop build",
-    "lint": "pnpm -r --if-present lint",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "check": "pnpm lint && pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.25.0",
+    "eslint": "^9.25.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.0.0",
+    "lefthook": "^1.11.12",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0"
   }
 }

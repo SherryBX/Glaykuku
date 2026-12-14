@@ -3,7 +3,5 @@
   "identifier": "default",
   "description": "Default minimal capability for Glaykuku Bar and Settings windows",
   "windows": ["bar", "settings"],
-  "permissions": [
-    "core:default"
-  ]
+  "permissions": ["core:default"]
 }
