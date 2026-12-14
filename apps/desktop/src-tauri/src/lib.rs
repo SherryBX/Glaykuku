@@ -1,4 +1,5 @@
 pub mod app_state;
+pub mod autostart;
 pub mod commands;
 pub mod error;
 pub mod hotkey;
@@ -116,6 +117,7 @@ pub fn try_run() -> anyhow::Result<()> {
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_secondary_instance_args(app, &argv);
         }))
+        .plugin(autostart::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::new())
         .on_window_event(|window, event| {
@@ -131,6 +133,11 @@ pub fn try_run() -> anyhow::Result<()> {
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
             specta_builder.mount_events(app)?;
+
+            let launch_args: Vec<String> = std::env::args().collect();
+            let silent = autostart::is_silent_autostart(&launch_args);
+            tracing::info!(silent_autostart = silent, "booting Glaykuku session");
+            autostart::apply_first_run_default(app.handle());
 
             let cfg = gk_storage::load_config(&gk_storage::default_config_path());
             let state = app.state::<AppState>();

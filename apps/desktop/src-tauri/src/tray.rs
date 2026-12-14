@@ -6,7 +6,7 @@
 
 use anyhow::Context;
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager};
 
@@ -17,6 +17,7 @@ pub const TRAY_ICON_ID: &str = "glaykuku-tray";
 
 const MENU_SHOW_ID: &str = "tray_show";
 const MENU_SETTINGS_ID: &str = "tray_settings";
+const MENU_AUTOSTART_ID: &str = "tray_autostart";
 const MENU_PAUSE_CLIPBOARD_ID: &str = "tray_pause_clipboard";
 const MENU_ABOUT_ID: &str = "tray_about";
 const MENU_QUIT_ID: &str = "tray_quit";
@@ -29,6 +30,7 @@ const TRAY_ICON_FOR_LIGHT_TASKBAR: &[u8] = include_bytes!("../icons/tray-light.p
 pub struct TrayStrings {
     pub show: &'static str,
     pub settings: &'static str,
+    pub autostart: &'static str,
     pub pause_clipboard: &'static str,
     pub about: &'static str,
     pub quit: &'static str,
@@ -42,6 +44,7 @@ impl TrayStrings {
             Self {
                 show: "Show Glaykuku",
                 settings: "Settings",
+                autostart: "Launch at Startup",
                 pause_clipboard: "Pause Clipboard History (Soon)",
                 about: "About Glaykuku",
                 quit: "Quit",
@@ -50,6 +53,7 @@ impl TrayStrings {
             Self {
                 show: "显示 Glaykuku",
                 settings: "设置",
+                autostart: "开机自启",
                 pause_clipboard: "暂停剪贴板记录（即将支持）",
                 about: "关于 Glaykuku",
                 quit: "退出",
@@ -89,6 +93,15 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
     let show_item = MenuItem::with_id(app, MENU_SHOW_ID, strings.show, true, None::<&str>)?;
     let settings_item =
         MenuItem::with_id(app, MENU_SETTINGS_ID, strings.settings, true, None::<&str>)?;
+    let autostart_checked = crate::autostart::is_enabled(app);
+    let autostart_item = CheckMenuItem::with_id(
+        app,
+        MENU_AUTOSTART_ID,
+        strings.autostart,
+        true,
+        autostart_checked,
+        None::<&str>,
+    )?;
     let pause_clip_item = MenuItem::with_id(
         app,
         MENU_PAUSE_CLIPBOARD_ID,
@@ -106,6 +119,7 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
         &[
             &show_item,
             &settings_item,
+            &autostart_item,
             &pause_clip_item,
             &sep1,
             &about_item,
@@ -141,6 +155,11 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
                 }
                 MENU_SETTINGS_ID => {
                     tracing::info!("settings window requested from tray menu (scheduled for M08)");
+                }
+                MENU_AUTOSTART_ID => {
+                    if let Err(err) = crate::autostart::toggle(app_handle) {
+                        tracing::warn!(%err, "failed to toggle per-user autostart from tray");
+                    }
                 }
                 MENU_ABOUT_ID => {
                     tracing::info!(banner = %crate::workspace_banner(), "about Glaykuku requested");
