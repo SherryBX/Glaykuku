@@ -156,6 +156,30 @@ pub fn try_run() -> anyhow::Result<()> {
                 tracing::error!(%err, "failed to initialize system tray");
             }
 
+            #[cfg(windows)]
+            {
+                let app_handle = app.handle().clone();
+                let watcher = platform::windows::session::SessionWatcherHandle::start(
+                    std::sync::Arc::new(move |event| {
+                        let state = app_handle.state::<AppState>();
+                        match event {
+                            platform::windows::session::SessionEvent::ResumeOrUnlock => {
+                                state.hotkey.ensure_registered(&app_handle);
+                            }
+                            platform::windows::session::SessionEvent::DisplayChanged => {
+                                state.bar.invalidate_display_cache();
+                            }
+                            platform::windows::session::SessionEvent::SettingsChanged => {
+                                let taskbar_light =
+                                    platform::windows::theme::is_taskbar_light_theme();
+                                tray::refresh_tray_icon_for_theme(&app_handle, taskbar_light);
+                            }
+                        }
+                    }),
+                );
+                state.set_session_watcher(watcher);
+            }
+
             // Explicitly zero WebView2 DefaultBackgroundColor to eliminate first-show flash.
             if let Some(bar_window) = app.get_webview_window("bar") {
                 if let Err(err) =
@@ -183,6 +207,8 @@ pub fn run() {
 /// Performs centralized resource cleanup prior to process exit.
 pub fn shutdown(app: &tauri::AppHandle) {
     let state = app.state::<AppState>();
+    #[cfg(windows)]
+    state.stop_session_watcher();
     let _ = state.bar.hide(app, window::bar::HideReason::Shutdown);
     state.hotkey.unregister_all(app);
     tray::remove_tray(app);
