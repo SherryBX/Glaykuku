@@ -228,30 +228,34 @@ impl PinyinIndexEntry {
         let pattern = FuzzyMatcher::compile_pattern(&compact_q);
 
         // 1. Initials match (e.g., "wx" -> "微信", "wyy" -> "网易云音乐", "cq" -> "重庆").
-        for variant in &self.initial_variants {
+        //    Secondary/archaic polyphone readings (variant_idx > 0, e.g. 信=shen) take a mild
+        //    tie-break discount so primary readings & direct Latin acronyms ("ws" -> WebStorm) win.
+        for (variant_idx, variant) in self.initial_variants.iter().enumerate() {
             if let Some(m) = matcher.match_compiled(&compact_q, &pattern, &variant.key) {
                 let mapped = map_indices_to_original(&m.indices, &variant.char_map);
+                let polyphone_penalty = if variant_idx == 0 { 0.0 } else { 0.05 };
                 let bonus = if variant.key == compact_q {
-                    0.95
+                    0.95 - polyphone_penalty
                 } else if variant.key.starts_with(&compact_q) {
-                    (m.score * 0.94).max(0.86)
+                    (m.score * 0.94).max(0.86) - polyphone_penalty
                 } else {
-                    m.score * 0.85
+                    m.score * 0.85 - polyphone_penalty
                 };
                 update_best(&mut best, bonus.clamp(0.01, 0.96), mapped);
             }
         }
 
         // 2. Full pinyin match (e.g., "weixin" -> "微信", "wangyiyun" -> "网易云音乐").
-        for variant in &self.full_variants {
+        for (variant_idx, variant) in self.full_variants.iter().enumerate() {
             if let Some(m) = matcher.match_compiled(&compact_q, &pattern, &variant.key) {
                 let mapped = map_indices_to_original(&m.indices, &variant.char_map);
+                let polyphone_penalty = if variant_idx == 0 { 0.0 } else { 0.04 };
                 let bonus = if variant.key == compact_q {
-                    0.97
+                    0.97 - polyphone_penalty
                 } else if variant.key.starts_with(&compact_q) {
-                    (m.score * 0.95).max(0.88)
+                    (m.score * 0.95).max(0.88) - polyphone_penalty
                 } else {
-                    m.score * 0.82
+                    m.score * 0.82 - polyphone_penalty
                 };
                 update_best(&mut best, bonus.clamp(0.01, 0.97), mapped);
             }

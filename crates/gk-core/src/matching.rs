@@ -150,8 +150,26 @@ fn normalize_match_score(query: &str, target: &str, raw_score: u32, indices: &[u
         score = score.max(0.84 + 0.13 * tightness);
     }
 
-    // Word-boundary / camelCase acronym bonus (e.g. `vsc` -> `Visual Studio Code`, `ps` -> `Photoshop`).
-    if !indices.is_empty() {
+    // Word-boundary / camelCase acronym & compound word-prefix bonus
+    // (e.g. `vsc` -> `Visual Studio Code`, `vscode` -> `V`+`S`+`Code`, `msedge` -> `M`+`s`+`Edge`).
+    let initials: String = t_chars
+        .iter()
+        .enumerate()
+        .filter(|&(idx, ch)| ch.is_alphanumeric() && is_word_boundary(&t_chars, idx))
+        .flat_map(|(_, ch)| ch.to_lowercase())
+        .collect();
+    let is_compound_word_prefix = !indices.is_empty()
+        && indices[0] == 0
+        && indices.iter().enumerate().all(|(k, &idx)| {
+            is_word_boundary(&t_chars, idx as usize) || (k > 0 && idx == indices[k - 1] + 1)
+        });
+    if initials == q_lower && q_chars_len >= 2 {
+        score = score.max(0.94);
+    } else if is_compound_word_prefix && q_chars_len >= 3 {
+        score = score.max(0.92);
+    } else if initials.starts_with(&q_lower) && q_chars_len >= 2 {
+        score = score.max(0.86);
+    } else if !indices.is_empty() {
         let boundary_hits = indices
             .iter()
             .filter(|&&i| is_word_boundary(&t_chars, i as usize))
@@ -159,10 +177,10 @@ fn normalize_match_score(query: &str, target: &str, raw_score: u32, indices: &[u
         #[allow(clippy::cast_precision_loss)]
         let boundary_ratio = boundary_hits as f32 / indices.len() as f32;
         if boundary_ratio >= 0.99 && indices.len() >= 2 {
-            // Pure word-initial acronym match (e.g., vsc -> V S C, wt -> W T)
-            score = (score + 0.14).min(0.96);
+            // Pure word-initial acronym match (e.g., ps -> PhotoShop)
+            score = (score + 0.14).min(0.95);
         } else if boundary_ratio >= 0.5 {
-            score = (score + 0.06 * boundary_ratio).min(0.95);
+            score = (score + 0.06 * boundary_ratio).min(0.94);
         }
     }
 
