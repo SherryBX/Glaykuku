@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 
+const MAX_FRONTEND_LOG_LEN: usize = 2048;
+
 /// Emitted when the floating bar window is shown.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +26,64 @@ pub fn ping(name: String) -> Result<String, AppError> {
     Ok(format!("pong {trimmed}"))
 }
 
+/// Records an uncaught frontend error into the backend structured log.
+///
+/// Callers must never pass raw user search queries or clipboard contents.
+///
+/// # Errors
+/// Returns [`AppError`] with code `INVALID_ARGUMENT` if `message` is blank.
+#[tauri::command]
+pub fn log_frontend_error(
+    level: String,
+    message: String,
+    source: Option<String>,
+    stack: Option<String>,
+) -> Result<(), AppError> {
+    let trimmed = message.trim();
+    if trimmed.is_empty() {
+        return Err(AppError::invalid_argument("message must not be empty"));
+    }
+
+    let safe_msg = truncate_chars(trimmed, MAX_FRONTEND_LOG_LEN);
+    let safe_source = source
+        .as_deref()
+        .map(|s| truncate_chars(s.trim(), 256))
+        .unwrap_or_default();
+    let safe_stack = stack
+        .as_deref()
+        .map(|s| truncate_chars(s.trim(), MAX_FRONTEND_LOG_LEN))
+        .unwrap_or_default();
+
+    match level.to_ascii_lowercase().as_str() {
+        "warn" | "warning" => {
+            tracing::warn!(
+                target: "frontend",
+                source = %safe_source,
+                stack = %safe_stack,
+                "{safe_msg}"
+            );
+        }
+        _ => {
+            tracing::error!(
+                target: "frontend",
+                source = %safe_source,
+                stack = %safe_stack,
+                "{safe_msg}"
+            );
+        }
+    }
+
+    Ok(())
+}
+
+fn truncate_chars(input: &str, max_chars: usize) -> String {
+    let mut out: String = input.chars().take(max_chars).collect();
+    if input.chars().count() > max_chars {
+        out.push_str("...[truncated]");
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -37,6 +97,21 @@ mod tests {
     #[test]
     fn ping_rejects_blank_name() {
         let err = ping("   ".to_owned()).expect_err("blank name must fail");
+        assert_eq!(err.code, "INVALID_ARGUMENT");
+    }
+
+    #[test]
+    fn log_frontend_error_accepts_error_and_rejects_empty() {
+        assert!(log_frontend_error(
+            "error".to_owned(),
+            "boom".to_owned(),
+            Some("BarApp.tsx:12".to_owned()),
+            Some("Error: boom".to_owned()),
+        )
+        .is_ok());
+
+        let err = log_frontend_error("error".to_owned(), "  ".to_owned(), None, None)
+            .expect_err("blank error message must fail");
         assert_eq!(err.code, "INVALID_ARGUMENT");
     }
 }

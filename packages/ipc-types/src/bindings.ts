@@ -14,6 +14,15 @@ export const commands = {
 	 * Returns [`AppError`] with code `INVALID_ARGUMENT` if `name` is blank.
 	 */
 	ping: (name: string, options?: InvokeOptions) => __TAURI_INVOKE<string>("ping", { name }, options),
+	/**
+	 * Records an uncaught frontend error into the backend structured log.
+	 * 
+	 * Callers must never pass raw user search queries or clipboard contents.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] with code `INVALID_ARGUMENT` if `message` is blank.
+	 */
+	logFrontendError: (level: string, message: string, source: string | null, stack: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("log_frontend_error", { level, message, source, stack }, options),
 };
 
 /** Events */

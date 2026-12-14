@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod error;
+pub mod logging;
 pub mod telemetry_none;
 
 use std::path::{Path, PathBuf};
@@ -12,7 +13,10 @@ use tauri_specta::{collect_commands, collect_events, Builder};
 #[must_use]
 pub fn ipc_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
-        .commands(collect_commands![commands::ping])
+        .commands(collect_commands![
+            commands::ping,
+            commands::log_frontend_error
+        ])
         .events(collect_events![commands::BarShown])
 }
 
@@ -84,6 +88,7 @@ pub fn workspace_banner() -> String {
 /// # Errors
 /// Returns an error if the Tauri runtime fails to initialize or exit cleanly.
 pub fn try_run() -> anyhow::Result<()> {
+    let _log_guard = logging::init_logging()?;
     let banner = workspace_banner();
     tracing::info!(%banner, "starting Glaykuku desktop shell");
 

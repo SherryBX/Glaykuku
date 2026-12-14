@@ -36,6 +36,12 @@ pub fn app_metadata() -> AppMetadata {
     }
 }
 
+/// Redacts sensitive user text (such as search queries or clipboard payloads) for logs.
+#[must_use]
+pub fn redact(text: &str) -> String {
+    format!("<redacted len={}>", text.chars().count())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -47,5 +53,13 @@ mod tests {
         assert!(!meta.version.is_empty());
         let err = CoreError::InvalidInput("empty".to_owned());
         assert!(err.to_string().contains("empty"));
+    }
+
+    #[test]
+    fn redacts_ascii_cjk_and_empty_strings() {
+        assert_eq!(redact(""), "<redacted len=0>");
+        assert_eq!(redact("secret"), "<redacted len=6>");
+        assert_eq!(redact("你好世界"), "<redacted len=4>");
+        assert!(!redact("my password").contains("password"));
     }
 }
