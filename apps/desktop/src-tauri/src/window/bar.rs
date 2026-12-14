@@ -2,14 +2,17 @@
 
 use std::sync::Mutex;
 
+use gk_core::geometry::PositionMode;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
 use crate::commands::{BarHidden, BarShown};
 use crate::error::AppError;
+use crate::platform::{
+    default_focus_provider, window_token_of, FocusAcquisitionPath, FocusProvider, WindowToken,
+};
 use crate::window::positioning::BarPositioner;
-use gk_core::geometry::PositionMode;
 
 /// Lifecycle states of the Glaykuku floating bar window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,6 +32,16 @@ pub enum HideReason {
     Executed,
     Toggle,
     Shutdown,
+}
+
+/// Pure policy deciding whether hiding the bar should restore focus to the prior foreground window.
+#[must_use]
+pub const fn should_restore_previous_focus(reason: HideReason, restore_on_execute: bool) -> bool {
+    match reason {
+        HideReason::Blur | HideReason::Shutdown => false,
+        HideReason::Esc | HideReason::Toggle => true,
+        HideReason::Executed => restore_on_execute,
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,7 +103,6 @@ impl BarStateMachine {
                 TransitionDirective::NoOp
             }
             BarState::Showing => {
-                // Cancel any pending hide queued during Showing.
                 self.pending = None;
                 TransitionDirective::NoOp
             }
@@ -124,7 +136,6 @@ impl BarStateMachine {
             BarState::Hidden => self.request_show(),
             BarState::Visible => self.request_hide(HideReason::Toggle),
             BarState::Showing => {
-                // Coalesce toggle during Showing: alternate between pending hide and none.
                 self.pending = match self.pending {
                     Some(PendingOp::Hide(_)) => None,
                     _ => Some(PendingOp::Hide(HideReason::Toggle)),
@@ -132,7 +143,6 @@ impl BarStateMachine {
                 TransitionDirective::NoOp
             }
             BarState::Hiding => {
-                // Coalesce toggle during Hiding: alternate between pending show and none.
                 self.pending = match self.pending {
                     Some(PendingOp::Show) => None,
                     _ => Some(PendingOp::Show),
@@ -143,8 +153,6 @@ impl BarStateMachine {
     }
 
     /// Completes `Showing -> Visible` and returns any coalesced follow-up transition.
-    ///
-    /// Returns `None` if called in any state other than [`BarState::Showing`] (illegal transition ignored).
     pub fn complete_show(&mut self) -> Option<TransitionDirective> {
         if self.state != BarState::Showing {
             return None;
@@ -157,8 +165,6 @@ impl BarStateMachine {
     }
 
     /// Completes `Hiding -> Hidden` and returns any coalesced follow-up transition.
-    ///
-    /// Returns `None` if called in any state other than [`BarState::Hiding`] (illegal transition ignored).
     pub fn complete_hide(&mut self) -> Option<TransitionDirective> {
         if self.state != BarState::Hiding {
             return None;
@@ -182,10 +188,23 @@ impl BarStateMachine {
 }
 
 /// Thread-safe controller mediating all show/hide/toggle operations for the `bar` window.
-#[derive(Debug, Default)]
 pub struct BarController {
     machine: Mutex<BarStateMachine>,
     positioner: BarPositioner,
+    focus: Box<dyn FocusProvider>,
+    previous_foreground: Mutex<Option<WindowToken>>,
+}
+
+impl std::fmt::Debug for BarController {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("BarController").finish_non_exhaustive()
+    }
+}
+
+impl Default for BarController {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl BarController {
@@ -195,12 +214,9 @@ impl BarController {
         Self {
             machine: Mutex::new(BarStateMachine::new()),
             positioner: BarPositioner::default(),
+            focus: default_focus_provider(),
+            previous_foreground: Mutex::new(None),
         }
-    }
-
-    /// Invalidates cached display geometry after monitor topology changes.
-    pub fn invalidate_display_cache(&self) {
-        self.positioner.invalidate_cache();
     }
 
     /// Returns the current [`BarState`].
@@ -209,13 +225,39 @@ impl BarController {
         self.lock_machine().state()
     }
 
+    /// Invalidates cached display geometry after monitor topology changes.
+    pub fn invalidate_display_cache(&self) {
+        self.positioner.invalidate_cache();
+    }
+
+    /// Returns `true` if the desktop foreground window belongs to Glaykuku (bar, flyout, settings).
+    #[must_use]
+    pub fn foreground_belongs_to_self(&self) -> bool {
+        self.focus.foreground_belongs_to_current_process()
+    }
+
+    /// Captures the external foreground window at the earliest point of a hotkey invocation.
+    pub fn capture_previous_foreground(&self, app: &AppHandle) {
+        let own = app
+            .get_webview_window("bar")
+            .and_then(|w| window_token_of(&w));
+        if let Some(prev) = self.focus.capture_foreground(own) {
+            let mut guard = self
+                .previous_foreground
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *guard = Some(prev);
+        }
+    }
+
     /// Shows the floating bar window if currently hidden.
     ///
     /// # Errors
     /// Returns [`AppError`] if the `bar` window cannot be located or shown.
     pub fn show(&self, app: &AppHandle) -> Result<(), AppError> {
+        self.capture_previous_foreground(app);
         let directive = self.lock_machine().request_show();
-        self.execute_directive(app, directive)
+        self.execute_directive(app, directive, false)
     }
 
     /// Hides the floating bar window if currently visible.
@@ -223,8 +265,21 @@ impl BarController {
     /// # Errors
     /// Returns [`AppError`] if the `bar` window cannot be located or hidden.
     pub fn hide(&self, app: &AppHandle, reason: HideReason) -> Result<(), AppError> {
+        self.hide_with_restore(app, reason, false)
+    }
+
+    /// Hides the floating bar window with explicit focus restoration control for executed actions.
+    ///
+    /// # Errors
+    /// Returns [`AppError`] if the `bar` window cannot be located or hidden.
+    pub fn hide_with_restore(
+        &self,
+        app: &AppHandle,
+        reason: HideReason,
+        restore_on_execute: bool,
+    ) -> Result<(), AppError> {
         let directive = self.lock_machine().request_hide(reason);
-        self.execute_directive(app, directive)
+        self.execute_directive(app, directive, restore_on_execute)
     }
 
     /// Toggles the floating bar window.
@@ -232,17 +287,20 @@ impl BarController {
     /// # Errors
     /// Returns [`AppError`] if the underlying window operation fails.
     pub fn toggle(&self, app: &AppHandle) -> Result<(), AppError> {
+        if self.state() == BarState::Hidden {
+            self.capture_previous_foreground(app);
+        }
         let directive = self.lock_machine().request_toggle();
-        self.execute_directive(app, directive)
+        self.execute_directive(app, directive, false)
     }
 
     fn execute_directive(
         &self,
         app: &AppHandle,
         initial: TransitionDirective,
+        restore_on_execute: bool,
     ) -> Result<(), AppError> {
         let mut current = initial;
-        // Bounded loop drains at most one coalesced follow-up transition safely.
         for _ in 0..4 {
             match current {
                 TransitionDirective::NoOp => return Ok(()),
@@ -267,11 +325,21 @@ impl BarController {
                         )));
                     }
                     let _ = window.set_focus();
+                    let focus_path = window_token_of(&window)
+                        .map_or(FocusAcquisitionPath::Direct, |tok| {
+                            self.focus.ensure_foreground(tok)
+                        });
+                    tracing::info!(
+                        monitor_scale = scale,
+                        ?focus_path,
+                        used_fallback =
+                            matches!(focus_path, FocusAcquisitionPath::AttachThreadInputFallback),
+                        "bar window shown"
+                    );
                     let _ = BarShown {
                         monitor_scale: scale,
                     }
                     .emit(app);
-                    tracing::debug!(monitor_scale = scale, "bar window shown");
 
                     current = self
                         .lock_machine()
@@ -284,6 +352,20 @@ impl BarController {
                             tracing::warn!(%err, ?reason, "failed to hide bar window");
                         }
                     }
+
+                    let prev = {
+                        let mut guard = self
+                            .previous_foreground
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        guard.take()
+                    };
+                    if should_restore_previous_focus(reason, restore_on_execute) {
+                        if let Some(prev_token) = prev {
+                            let _ = self.focus.restore_foreground(prev_token);
+                        }
+                    }
+
                     let _ = BarHidden { reason }.emit(app);
                     tracing::debug!(?reason, "bar window hidden");
 
@@ -333,19 +415,16 @@ mod tests {
     fn ignores_illegal_and_redundant_transitions() {
         let mut sm = BarStateMachine::new();
 
-        // Illegal completions while Hidden
         assert_eq!(sm.complete_show(), None);
         assert_eq!(sm.complete_hide(), None);
         assert!(!sm.abort_show());
         assert_eq!(sm.request_hide(HideReason::Blur), TransitionDirective::NoOp);
         assert_eq!(sm.state(), BarState::Hidden);
 
-        // Move to Visible
         assert_eq!(sm.request_show(), TransitionDirective::StartShow);
         assert_eq!(sm.complete_hide(), None);
         assert_eq!(sm.complete_show(), Some(TransitionDirective::NoOp));
 
-        // Redundant show / illegal completions while Visible
         assert_eq!(sm.request_show(), TransitionDirective::NoOp);
         assert_eq!(sm.complete_show(), None);
         assert_eq!(sm.complete_hide(), None);
@@ -359,11 +438,9 @@ mod tests {
         assert_eq!(sm.request_toggle(), TransitionDirective::StartShow);
         assert_eq!(sm.state(), BarState::Showing);
 
-        // First toggle during Showing queues a hide.
         assert_eq!(sm.request_toggle(), TransitionDirective::NoOp);
         assert_eq!(sm.state(), BarState::Showing);
 
-        // Completing show immediately starts hiding.
         assert_eq!(
             sm.complete_show(),
             Some(TransitionDirective::StartHide(HideReason::Toggle))
@@ -378,7 +455,6 @@ mod tests {
         let mut sm = BarStateMachine::new();
         assert_eq!(sm.request_toggle(), TransitionDirective::StartShow);
 
-        // Toggle twice during Showing -> cancels pending hide, stays Visible.
         assert_eq!(sm.request_toggle(), TransitionDirective::NoOp);
         assert_eq!(sm.request_toggle(), TransitionDirective::NoOp);
         assert_eq!(sm.complete_show(), Some(TransitionDirective::NoOp));
@@ -399,9 +475,18 @@ mod tests {
             TransitionDirective::StartHide(HideReason::Blur)
         );
 
-        // Show requested while Hiding queues StartShow on complete_hide.
         assert_eq!(sm.request_show(), TransitionDirective::NoOp);
         assert_eq!(sm.complete_hide(), Some(TransitionDirective::StartShow));
         assert_eq!(sm.state(), BarState::Showing);
+    }
+
+    #[test]
+    fn restore_focus_policy_respects_hide_reason() {
+        assert!(!should_restore_previous_focus(HideReason::Blur, true));
+        assert!(!should_restore_previous_focus(HideReason::Shutdown, true));
+        assert!(should_restore_previous_focus(HideReason::Esc, false));
+        assert!(should_restore_previous_focus(HideReason::Toggle, false));
+        assert!(should_restore_previous_focus(HideReason::Executed, true));
+        assert!(!should_restore_previous_focus(HideReason::Executed, false));
     }
 }
