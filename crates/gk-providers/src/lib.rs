@@ -1,6 +1,8 @@
-//! Search provider traits, registry, and built-in provider implementations.
+//! Search provider traits, registry, trigger routing, and built-in/mock providers.
 
+pub mod mock;
 pub mod registry;
+pub mod triggers;
 
 /// Returns the default provider namespace prefix.
 #[must_use]
