@@ -650,12 +650,12 @@ impl BarController {
 fn current_backdrop_environment() -> BackdropEnvironment {
     #[cfg(windows)]
     {
-        let appearance = crate::platform::windows::theme::query_system_appearance();
+        let appearance = crate::platform::windows::appearance::query_appearance_state();
         BackdropEnvironment {
             transparency_enabled: appearance.transparency_enabled,
             high_contrast: appearance.high_contrast,
             remote_session: appearance.remote_session,
-            battery_saver: false,
+            battery_saver: appearance.battery_saver,
         }
     }
     #[cfg(not(windows))]

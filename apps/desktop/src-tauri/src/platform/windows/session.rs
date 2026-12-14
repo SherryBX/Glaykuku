@@ -22,9 +22,10 @@ use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW, PostMessageW,
     PostQuitMessage, PostThreadMessageW, RegisterClassW, TranslateMessage, CW_USEDEFAULT, MSG,
-    PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_CLOSE, WM_DESTROY, WM_DISPLAYCHANGE,
-    WM_POWERBROADCAST, WM_QUIT, WM_SETTINGCHANGE, WM_WTSSESSION_CHANGE, WNDCLASSW,
-    WS_EX_TOOLWINDOW, WS_OVERLAPPED, WTS_CONSOLE_CONNECT, WTS_SESSION_UNLOCK,
+    PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, WM_CLOSE, WM_DESTROY,
+    WM_DISPLAYCHANGE, WM_POWERBROADCAST, WM_QUIT, WM_SETTINGCHANGE, WM_THEMECHANGED,
+    WM_WTSSESSION_CHANGE, WNDCLASSW, WS_EX_TOOLWINDOW, WS_OVERLAPPED, WTS_CONSOLE_CONNECT,
+    WTS_SESSION_UNLOCK,
 };
 
 /// System events translated from Win32 broadcast and WTS session messages.
@@ -46,6 +47,8 @@ pub fn classify_session_message(msg: u32, wparam: usize) -> Option<SessionEvent>
             let event_code = u32::try_from(wparam).ok()?;
             if event_code == PBT_APMRESUMEAUTOMATIC || event_code == PBT_APMRESUMESUSPEND {
                 Some(SessionEvent::ResumeOrUnlock)
+            } else if event_code == PBT_APMPOWERSTATUSCHANGE {
+                Some(SessionEvent::SettingsChanged)
             } else {
                 None
             }
@@ -59,7 +62,7 @@ pub fn classify_session_message(msg: u32, wparam: usize) -> Option<SessionEvent>
             }
         }
         WM_DISPLAYCHANGE => Some(SessionEvent::DisplayChanged),
-        WM_SETTINGCHANGE => Some(SessionEvent::SettingsChanged),
+        WM_SETTINGCHANGE | WM_THEMECHANGED => Some(SessionEvent::SettingsChanged),
         _ => None,
     }
 }

@@ -28,6 +28,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::bar_ready,
         commands::report_bar_focused,
         commands::gk_dump_metrics,
+        commands::get_appearance,
         commands::log_frontend_error,
         commands::__test_toggle,
     ];
@@ -38,12 +39,17 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::bar_ready,
         commands::report_bar_focused,
         commands::gk_dump_metrics,
+        commands::get_appearance,
         commands::log_frontend_error,
     ];
 
     Builder::<tauri::Wry>::new()
         .commands(commands)
-        .events(collect_events![commands::BarShown, commands::BarHidden])
+        .events(collect_events![
+            commands::BarShown,
+            commands::BarHidden,
+            commands::AppearanceState,
+        ])
 }
 
 /// Resolves the canonical output path for generated TypeScript IPC bindings in the workspace.
@@ -207,9 +213,13 @@ pub fn try_run() -> anyhow::Result<()> {
                                 state.bar.invalidate_display_cache();
                             }
                             platform::windows::session::SessionEvent::SettingsChanged => {
+                                use tauri_specta::Event;
                                 let taskbar_light =
                                     platform::windows::theme::is_taskbar_light_theme();
                                 tray::refresh_tray_icon_for_theme(&app_handle, taskbar_light);
+                                let appearance =
+                                    platform::windows::appearance::query_appearance_state();
+                                let _ = appearance.emit(&app_handle);
                             }
                         }
                     }),

@@ -11,6 +11,47 @@ use crate::window::bar::HideReason;
 
 const MAX_FRONTEND_LOG_LEN: usize = 2048;
 
+#[cfg(windows)]
+pub use crate::platform::windows::appearance::AppearanceState;
+
+#[cfg(not(windows))]
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AppearanceState {
+    pub theme: String,
+    pub accent_hex: String,
+    pub backdrop_kind: BackdropKind,
+    pub transparency_enabled: bool,
+    pub high_contrast: bool,
+    pub remote_session: bool,
+    pub battery_saver: bool,
+    pub reduced_motion: bool,
+}
+
+/// Returns the current system appearance and degradation snapshot.
+#[tauri::command]
+pub fn get_appearance() -> AppearanceState {
+    #[cfg(windows)]
+    {
+        crate::platform::windows::appearance::query_appearance_state()
+    }
+    #[cfg(not(windows))]
+    {
+        AppearanceState {
+            theme: "dark".to_owned(),
+            accent_hex: "#60CDFF".to_owned(),
+            backdrop_kind: BackdropKind::Snapshot,
+            transparency_enabled: true,
+            high_contrast: false,
+            remote_session: false,
+            battery_saver: false,
+            reduced_motion: false,
+        }
+    }
+}
+
 /// Emitted when the floating bar window is shown.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type, tauri_specta::Event)]
 #[serde(rename_all = "camelCase")]

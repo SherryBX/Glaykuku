@@ -27,6 +27,8 @@ export const commands = {
 	reportBarFocused: (durationMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<void>("report_bar_focused", { durationMs }, options),
 	/** Returns local P50/P95/P99 latency metrics (never uploaded; local developer diagnostics only). */
 	gkDumpMetrics: (options?: InvokeOptions) => __TAURI_INVOKE<MetricsSnapshot>("gk_dump_metrics", undefined, options),
+	/** Returns the current system appearance and degradation snapshot. */
+	getAppearance: (options?: InvokeOptions) => __TAURI_INVOKE<AppearanceState>("get_appearance", undefined, options),
 	/**
 	 * Records an uncaught frontend error into the backend structured log.
 	 * 
@@ -40,6 +42,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	appearanceState: makeEvent<AppearanceState, AppearanceState>("appearance-state"),
 	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
 	barShown: makeEvent<BarShown_Serialize, BarShown_Deserialize>("bar-shown"),
 };
@@ -85,6 +88,21 @@ export const tauriEvents = {
 export type AppError = {
 	code: string,
 	message: string,
+};
+
+/**  Complete appearance snapshot pushed to the frontend via `appearance-changed` and `get_appearance`. */
+export type AppearanceState = {
+	/**  `"dark"` or `"light"` */
+	theme: string,
+	/**  Resolved Windows accent color as `#RRGGBB` */
+	accentHex: string,
+	/**  Resolved active backdrop strategy (`snapshot` | `dwm` | `solid`) */
+	backdropKind: BackdropKind,
+	transparencyEnabled: boolean,
+	highContrast: boolean,
+	remoteSession: boolean,
+	batterySaver: boolean,
+	reducedMotion: boolean,
 };
 
 /**  Active backdrop rendering strategy for the Glaykuku floating bar. */
