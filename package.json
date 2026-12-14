@@ -16,7 +16,9 @@
     "format": "prettier --write .",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts --project=flows",
+    "test:visual": "playwright test --config e2e/playwright.config.ts --project=visual",
+    "test:visual:update": "playwright test --config e2e/playwright.config.ts --project=visual --update-snapshots",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "gen:ipc": "cargo run -p glaykuku-desktop --bin gen-ipc",
     "prepare": "lefthook install"

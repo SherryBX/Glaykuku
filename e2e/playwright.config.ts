@@ -6,6 +6,23 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: 'list',
+  expect: {
+    toHaveScreenshot: {
+      maxDiffPixelRatio: 0.005,
+      animations: 'disabled',
+    },
+  },
+  projects: [
+    {
+      name: 'flows',
+      testDir: './flows',
+    },
+    {
+      name: 'visual',
+      testDir: './visual',
+      snapshotPathTemplate: '{testDir}/__screenshots__/{arg}{ext}',
+    },
+  ],
   use: {
     baseURL: 'http://127.0.0.1:1422',
     channel: 'msedge',

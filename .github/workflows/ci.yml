@@ -71,6 +71,9 @@ jobs:
       - name: Shell E2E tests (Playwright / Edge WebView engine)
         run: pnpm test:e2e
 
+      - name: Visual regression tests (Playwright / 0.5% pixel budget)
+        run: pnpm test:visual
+
       - name: Verify generated IPC bindings are up to date
         run: |
           pnpm gen:ipc
