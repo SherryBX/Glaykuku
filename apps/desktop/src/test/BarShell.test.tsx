@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BarShell } from '../bar/BarShell';
 import { SearchInput } from '../bar/SearchInput';
 
-describe('BarShell transparent outer-margin click handling', () => {
+describe('BarShell geometry, slots, and transparent outer-margin click handling', () => {
   it('hides with reason blur when clicking outside the bar surface', () => {
     const onHideBar = vi.fn();
     render(
@@ -30,5 +30,25 @@ describe('BarShell transparent outer-margin click handling', () => {
     fireEvent.pointerDown(screen.getByRole('button', { name: 'Action' }));
 
     expect(onHideBar).not.toHaveBeenCalled();
+  });
+
+  it('renders optional chip slot and keeps idle bar single-row with no flyout by default', () => {
+    const { rerender } = render(
+      <BarShell>
+        <SearchInput />
+      </BarShell>,
+    );
+
+    expect(screen.queryByTestId('gk-chip-slot')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('gk-flyout-slot')).not.toBeInTheDocument();
+
+    rerender(
+      <BarShell chip={<span>Visual Studio Code</span>}>
+        <SearchInput />
+      </BarShell>,
+    );
+    const chipSlot = screen.getByTestId('gk-chip-slot');
+    expect(chipSlot).toHaveAttribute('data-slot', 'chip');
+    expect(chipSlot).toHaveTextContent('Visual Studio Code');
   });
 });

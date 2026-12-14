@@ -1,10 +1,16 @@
-import type { PointerEvent, ReactNode } from 'react';
+import type { CSSProperties, PointerEvent, ReactNode } from 'react';
 import { useT } from '../i18n';
 import { hideBar, type HideReason } from '../ipc/client';
+import styles from './BarShell.module.css';
 
 export interface BarShellProps {
+  leftSlot?: ReactNode;
   children: ReactNode;
+  chip?: ReactNode;
+  rightSlot?: ReactNode;
   flyout?: ReactNode;
+  backdropImageUrl?: string | null;
+  motionClassName?: string;
   onHideBar?: (reason: HideReason) => void;
 }
 
@@ -18,7 +24,16 @@ export function isOutsideBarSurface(target: EventTarget | null): boolean {
   return target.closest('[data-gk-bar="true"], [data-gk-flyout="true"]') === null;
 }
 
-export function BarShell({ children, flyout, onHideBar }: BarShellProps) {
+export function BarShell({
+  leftSlot,
+  children,
+  chip,
+  rightSlot,
+  flyout,
+  backdropImageUrl,
+  motionClassName,
+  onHideBar,
+}: BarShellProps) {
   const t = useT();
 
   const handleStagePointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -34,19 +49,40 @@ export function BarShell({ children, flyout, onHideBar }: BarShellProps) {
     }
   };
 
+  const barStyle: CSSProperties | undefined = backdropImageUrl
+    ? ({ '--gk-snapshot-image': `url("${backdropImageUrl}")` } as CSSProperties)
+    : undefined;
+
+  const barClassNames = [styles.bar, 'gk-bar', 'gk-material', motionClassName]
+    .filter(Boolean)
+    .join(' ');
+
   return (
     <main
-      className="gk-stage"
+      className={`${styles.stage ?? ''} gk-stage`.trim()}
       data-testid="gk-stage"
       aria-label={t('bar.ariaLabel')}
       onPointerDown={handleStagePointerDown}
     >
-      <div className="gk-bar-anchor">
-        <section className="gk-bar" data-gk-bar="true" data-testid="gk-bar">
-          {children}
+      <div className={styles.anchor}>
+        <section className={barClassNames} style={barStyle} data-gk-bar="true" data-testid="gk-bar">
+          <span className="gk-material-snapshot" aria-hidden="true" />
+          <span className="gk-material-sheen" aria-hidden="true" />
+          {leftSlot}
+          <div className={styles.inputSlot}>{children}</div>
+          {chip ? (
+            <div className={styles.chipSlot} data-slot="chip" data-testid="gk-chip-slot">
+              {chip}
+            </div>
+          ) : null}
+          {rightSlot}
         </section>
         {flyout ? (
-          <div className="gk-flyout-slot" data-gk-flyout="true" data-testid="gk-flyout-slot">
+          <div
+            className={`${styles.flyoutSlot ?? ''} gk-flyout-slot`.trim()}
+            data-gk-flyout="true"
+            data-testid="gk-flyout-slot"
+          >
             {flyout}
           </div>
         ) : null}
