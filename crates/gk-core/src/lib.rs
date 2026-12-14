@@ -4,7 +4,9 @@ pub mod blur;
 pub mod engine;
 pub mod geometry;
 pub mod launch;
+pub mod matching;
 pub mod merge;
+pub mod pinyin;
 pub mod provider;
 pub mod types;
 

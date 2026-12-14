@@ -8,6 +8,8 @@ description = "Platform-independent core types, matching, ranking, and privacy h
 
 [dependencies]
 async-trait.workspace = true
+nucleo-matcher.workspace = true
+pinyin.workspace = true
 serde.workspace = true
 specta.workspace = true
 thiserror.workspace = true
@@ -23,4 +25,8 @@ tokio = { workspace = true, features = ["test-util"] }
 
 [[bench]]
 name = "blur_bench"
+harness = false
+
+[[bench]]
+name = "matching_bench"
 harness = false
