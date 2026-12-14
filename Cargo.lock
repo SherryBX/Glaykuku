@@ -1012,13 +1012,46 @@ dependencies = [
 ]
 
 [[package]]
-name = "glaykuku-desktop"
+name = "gk-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "gk-plugin-host"
+version = "0.1.0"
+
+[[package]]
+name = "gk-providers"
+version = "0.1.0"
+dependencies = [
+ "gk-core",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "gk-storage"
 version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "glaykuku-desktop"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "gk-core",
+ "gk-plugin-host",
+ "gk-providers",
+ "gk-storage",
  "tauri",
  "tauri-build",
+ "tracing",
 ]
 
 [[package]]
@@ -3044,7 +3077,19 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "socket2",
+ "tokio-macros",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tokio-macros"
+version = "2.7.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "78773a2a397f451582ce068015985c33193cf6dea8b74d2a639fe457b2f07b0e"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -3163,7 +3208,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63e71662fa4b2a2c3a26f570f037eb95bb1f85397f3cd8076caed2f026a6d100"
 dependencies = [
  "pin-project-lite",
+ "tracing-attributes",
  "tracing-core",
+]
+
+[[package]]
+name = "tracing-attributes"
+version = "0.1.32"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a1bf18edb3c3149ac77584ae2b04ad490ff938f9acf35a61296cf105509fef64"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
 ]
 
 [[package]]

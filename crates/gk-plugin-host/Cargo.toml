@@ -1,0 +1,9 @@
+[package]
+name = "gk-plugin-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Plugin manifest parsing, permissions, and runtime host for Glaykuku"
+
+[dependencies]
