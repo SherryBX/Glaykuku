@@ -1,5 +1,6 @@
 //! Deterministic bar window state machine and single-entry `BarController`.
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 use gk_core::geometry::PositionMode;
@@ -187,12 +188,43 @@ impl BarStateMachine {
     }
 }
 
+/// Snapshot of focus acquisition path counters for observability (local-only).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FocusAcquisitionStats {
+    pub direct: u64,
+    pub fallback: u64,
+    pub blocked: u64,
+}
+
+impl FocusAcquisitionStats {
+    /// Total show attempts recorded.
+    #[must_use]
+    pub const fn total(self) -> u64 {
+        self.direct + self.fallback + self.blocked
+    }
+
+    /// Fraction of attempts that required the `AttachThreadInput` fallback path (`0.0..=1.0`).
+    #[must_use]
+    #[allow(clippy::cast_precision_loss)]
+    pub fn fallback_rate(self) -> f64 {
+        let total = self.total();
+        if total == 0 {
+            0.0
+        } else {
+            self.fallback as f64 / total as f64
+        }
+    }
+}
+
 /// Thread-safe controller mediating all show/hide/toggle operations for the `bar` window.
 pub struct BarController {
     machine: Mutex<BarStateMachine>,
     positioner: BarPositioner,
     focus: Box<dyn FocusProvider>,
     previous_foreground: Mutex<Option<WindowToken>>,
+    focus_direct_count: AtomicU64,
+    focus_fallback_count: AtomicU64,
+    focus_blocked_count: AtomicU64,
 }
 
 impl std::fmt::Debug for BarController {
@@ -216,7 +248,35 @@ impl BarController {
             positioner: BarPositioner::default(),
             focus: default_focus_provider(),
             previous_foreground: Mutex::new(None),
+            focus_direct_count: AtomicU64::new(0),
+            focus_fallback_count: AtomicU64::new(0),
+            focus_blocked_count: AtomicU64::new(0),
         }
+    }
+
+    /// Returns a snapshot of local focus acquisition path counts.
+    #[must_use]
+    pub fn focus_stats(&self) -> FocusAcquisitionStats {
+        FocusAcquisitionStats {
+            direct: self.focus_direct_count.load(Ordering::Relaxed),
+            fallback: self.focus_fallback_count.load(Ordering::Relaxed),
+            blocked: self.focus_blocked_count.load(Ordering::Relaxed),
+        }
+    }
+
+    fn record_focus_path(&self, path: FocusAcquisitionPath) -> FocusAcquisitionStats {
+        match path {
+            FocusAcquisitionPath::Direct => {
+                self.focus_direct_count.fetch_add(1, Ordering::Relaxed);
+            }
+            FocusAcquisitionPath::AttachThreadInputFallback => {
+                self.focus_fallback_count.fetch_add(1, Ordering::Relaxed);
+            }
+            FocusAcquisitionPath::Blocked => {
+                self.focus_blocked_count.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+        self.focus_stats()
     }
 
     /// Returns the current [`BarState`].
@@ -329,11 +389,14 @@ impl BarController {
                         .map_or(FocusAcquisitionPath::Direct, |tok| {
                             self.focus.ensure_foreground(tok)
                         });
+                    let stats = self.record_focus_path(focus_path);
                     tracing::info!(
                         monitor_scale = scale,
                         ?focus_path,
                         used_fallback =
                             matches!(focus_path, FocusAcquisitionPath::AttachThreadInputFallback),
+                        fallback_rate = stats.fallback_rate(),
+                        focus_total = stats.total(),
                         "bar window shown"
                     );
                     let _ = BarShown {
@@ -488,5 +551,23 @@ mod tests {
         assert!(should_restore_previous_focus(HideReason::Toggle, false));
         assert!(should_restore_previous_focus(HideReason::Executed, true));
         assert!(!should_restore_previous_focus(HideReason::Executed, false));
+    }
+
+    #[test]
+    fn tracks_focus_fallback_rate_accurately() {
+        let controller = BarController::new();
+        assert!((controller.focus_stats().fallback_rate() - 0.0).abs() < f64::EPSILON);
+
+        controller.record_focus_path(FocusAcquisitionPath::Direct);
+        controller.record_focus_path(FocusAcquisitionPath::AttachThreadInputFallback);
+        controller.record_focus_path(FocusAcquisitionPath::Direct);
+        controller.record_focus_path(FocusAcquisitionPath::Blocked);
+
+        let stats = controller.focus_stats();
+        assert_eq!(stats.total(), 4);
+        assert_eq!(stats.direct, 2);
+        assert_eq!(stats.fallback, 1);
+        assert_eq!(stats.blocked, 1);
+        assert!((stats.fallback_rate() - 0.25).abs() < 1e-9);
     }
 }
