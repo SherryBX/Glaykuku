@@ -1,11 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { useT } from '../i18n';
 import { pingBackend } from '../ipc/client';
+import { BarShell } from './BarShell';
 import { SearchInput } from './SearchInput';
 import { useBarLifecycle } from './useBarLifecycle';
 
 export function BarApp() {
-  const t = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useBarLifecycle(inputRef);
@@ -17,10 +16,8 @@ export function BarApp() {
   }, []);
 
   return (
-    <main className="gk-stage" aria-label={t('bar.ariaLabel')}>
-      <div className="gk-bar">
-        <SearchInput inputRef={inputRef} />
-      </div>
-    </main>
+    <BarShell>
+      <SearchInput inputRef={inputRef} />
+    </BarShell>
   );
 }
