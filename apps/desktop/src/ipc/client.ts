@@ -2,12 +2,21 @@ import {
   commands,
   events,
   type AppError,
+  type AppearanceState,
   type BarHidden,
   type BarShown,
   type HideReason,
 } from '@glaykuku/ipc-types';
 
-export { commands, events, type AppError, type BarHidden, type BarShown, type HideReason };
+export {
+  commands,
+  events,
+  type AppError,
+  type AppearanceState,
+  type BarHidden,
+  type BarShown,
+  type HideReason,
+};
 
 export function isAppError(value: unknown): value is AppError {
   if (typeof value !== 'object' || value === null) {
@@ -31,4 +40,8 @@ export async function notifyBarReady(): Promise<void> {
 
 export async function reportBarFocused(durationMs: number): Promise<void> {
   await commands.reportBarFocused(durationMs);
+}
+
+export async function getAppearance(): Promise<AppearanceState> {
+  return commands.getAppearance();
 }

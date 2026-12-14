@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useSystemAppearance } from '../design/theme';
 import { notifyBarReady } from '../ipc/client';
 import { useBarStore } from '../state/barStore';
 import { Avatar } from './Avatar';
@@ -17,6 +18,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   const inputRef = useRef<HTMLInputElement | null>(null);
   const backdropUrl = useBarStore((state) => state.backdropUrl);
 
+  useSystemAppearance();
   useBarLifecycle(inputRef);
 
   useEffect(() => {
