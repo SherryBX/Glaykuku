@@ -1,0 +1,12 @@
+.dimmed {
+  color: var(--gk-text-unmatched);
+  font-weight: var(--gk-font-weight-chip-sub);
+}
+
+.match {
+  background: var(--gk-match-bg);
+  color: var(--gk-match-color);
+  font-weight: var(--gk-font-weight-match);
+  text-shadow: var(--gk-match-glow);
+  border-radius: var(--gk-match-radius);
+}

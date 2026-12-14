@@ -130,7 +130,7 @@
   justify-content: center;
   width: var(--gk-return-pill-size);
   height: var(--gk-return-pill-size);
-  border-radius: var(--gk-chip-radius);
+  border-radius: var(--gk-return-pill-radius);
   background: var(--gk-pill-inverted-bg);
   color: var(--gk-pill-inverted-fg);
   font-family: var(--gk-font-small);

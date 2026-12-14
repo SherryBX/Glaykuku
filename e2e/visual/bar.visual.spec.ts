@@ -214,7 +214,7 @@ async function assertDesignSpecGeometry(page: Page): Promise<void> {
   expect(Math.abs((box?.height ?? 0) - 56)).toBeLessThanOrEqual(0.5);
 
   const barRadius = await bar.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(barRadius).toBe('28px');
+  expect(barRadius).toBe('16px');
 
   const avatar = page.getByTestId('gk-avatar');
   const avatarBox = await avatar.boundingBox();
@@ -304,6 +304,7 @@ test.describe('M02 Visual Regression Baselines (12px Single-Row Bar)', () => {
         icon: { kind: 'builtin', name: 'code' },
         score: 0.96,
         completion: 'Visual Studio Code',
+        matchIndices: [0, 1, 2, 3, 4, 5, 7],
         actions: [
           { id: 'open', title: '打开', shortcut: 'Enter' },
           { id: 'reveal', title: '打开所在位置', shortcut: 'Ctrl+Enter' },

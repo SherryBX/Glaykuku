@@ -6,6 +6,7 @@
   box-sizing: border-box;
   border: 1px solid var(--gk-tile-mono-border);
   background: var(--gk-tile-mono-bg);
+  box-shadow: var(--gk-tile-top-highlight);
   color: var(--gk-tile-mono-fg);
 }
 

@@ -101,7 +101,9 @@
 
 .itemSelected {
   background: var(--gk-surface-row-selected);
-  box-shadow: inset 0 0 0 1px var(--gk-row-selected-border);
+  box-shadow:
+    inset 0 0 0 1px var(--gk-row-selected-border),
+    var(--gk-row-selected-highlight);
 }
 
 .itemDanger {

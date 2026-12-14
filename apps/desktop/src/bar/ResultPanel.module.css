@@ -62,7 +62,9 @@
 
 .rowSelected {
   background: var(--gk-surface-row-selected);
-  box-shadow: inset 0 0 0 1px var(--gk-row-selected-border);
+  box-shadow:
+    inset 0 0 0 1px var(--gk-row-selected-border),
+    var(--gk-row-selected-highlight);
 }
 
 .meta {
@@ -99,7 +101,7 @@
   align-items: center;
   gap: var(--gk-chip-meta-gap);
   padding: var(--gk-shortcut-pad-y) var(--gk-chip-pad-right);
-  border-radius: var(--gk-chip-radius);
+  border-radius: var(--gk-return-pill-radius);
   background: var(--gk-pill-inverted-bg);
   color: var(--gk-pill-inverted-fg);
   font-family: var(--gk-font-small);

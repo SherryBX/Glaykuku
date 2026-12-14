@@ -1,5 +1,6 @@
 import { useT } from '../i18n';
 import type { SearchResultItem } from '../ipc/client';
+import { HighlightedText } from './HighlightedText';
 import { ResultIcon } from './ResultIcon';
 import styles from './ResultPanel.module.css';
 
@@ -65,7 +66,9 @@ export function ResultPanel({
             >
               <ResultIcon icon={item.icon} size="panel" />
               <div className={styles.meta}>
-                <span className={styles.title}>{item.title}</span>
+                <span className={styles.title}>
+                  <HighlightedText text={item.title} matchIndices={item.matchIndices} />
+                </span>
                 {item.subtitle ? <span className={styles.subtitle}>{item.subtitle}</span> : null}
               </div>
               <span className={styles.rowHint} aria-hidden="true">

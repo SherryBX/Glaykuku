@@ -1,6 +1,7 @@
 import { translate, useT, type Locale } from '../i18n';
 import type { SearchResultItem } from '../ipc/client';
 import { useBarStore } from '../state/barStore';
+import { HighlightedText } from './HighlightedText';
 import { ResultIcon } from './ResultIcon';
 import styles from './InlineChip.module.css';
 
@@ -93,7 +94,7 @@ export function InlineChip({
           <ResultIcon icon={selected.icon} size="chip" />
           <span className={styles.textGroup}>
             <span className={styles.title} data-testid="gk-inline-chip-title">
-              {selected.title}
+              <HighlightedText text={selected.title} matchIndices={selected.matchIndices} />
             </span>
             {selected.subtitle ? (
               <span className={styles.subtitle}>· {selected.subtitle}</span>
