@@ -162,6 +162,7 @@ pub fn try_run() -> anyhow::Result<()> {
                             .status(200)
                             .header("Content-Type", "image/bmp")
                             .header("Cache-Control", "no-store")
+                            .header("Access-Control-Allow-Origin", "*")
                             .body(bmp)
                             .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
                     }

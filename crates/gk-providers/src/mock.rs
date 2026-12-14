@@ -424,7 +424,18 @@ impl Provider for MockProvider {
         let q_text = query.text.trim();
         let q_lower = q_text.to_lowercase();
         let now = now_epoch_secs();
-        let mut hits: Vec<ResultItem> = Vec::with_capacity(ctx.max_results.min(64));
+
+        // Zero-allocation scoring pass across all 10k entries: only materialize Strings and
+        // Action vectors for the final top-K winners so 1-letter queries stay sub-millisecond.
+        struct ScoredEntry {
+            score: f32,
+            priority: f32,
+            entry_idx: usize,
+            indices: Vec<u32>,
+        }
+
+        let mut scored: Vec<ScoredEntry> = Vec::with_capacity(128);
+        let mut id_buf = String::with_capacity(32);
 
         for (idx, entry) in self.entries.iter().enumerate() {
             if idx % 512 == 0 && cancel.is_cancelled() {
@@ -433,8 +444,11 @@ impl Provider for MockProvider {
             let Some(m) = entry.pinyin.match_query(&mut matcher, q_text) else {
                 continue;
             };
-            let item_id = ResultItem::make_id(self.id(), &entry.key);
-            let frecency_score = self.frecency.score_for_query(q_text, &item_id, now);
+            id_buf.clear();
+            id_buf.push_str(self.id());
+            id_buf.push(':');
+            id_buf.push_str(&entry.key);
+            let frecency_score = self.frecency.score_for_query(q_text, &id_buf, now);
             let (exact, prefix) = detect_exact_and_prefix(q_text, &entry.title);
             let ctx_boost = compute_context_boost(query.active_app.as_deref(), self.id());
             let score = compute_composite_score(
@@ -448,49 +462,80 @@ impl Provider for MockProvider {
                 },
                 &self.weights,
             );
-
-            let completion = if entry.title.to_lowercase().starts_with(&q_lower)
-                && entry.title.chars().count() > q_text.chars().count()
-            {
-                Some(entry.title.clone())
-            } else {
-                None
-            };
-
-            let primary_action = if entry.dangerous_action {
-                Action::new("run", "执行命令")
-                    .with_shortcut("Enter")
-                    .dangerous()
-            } else {
-                Action::new("open", "打开").with_shortcut("Enter")
-            };
-            let actions = vec![
-                primary_action,
-                Action::new("reveal", "打开所在位置").with_shortcut("Ctrl+Enter"),
-                Action::new("copy_title", "复制名称").with_shortcut("Ctrl+C"),
-            ];
-
-            hits.push(ResultItem {
-                id: item_id,
-                provider_id: self.id().to_owned(),
-                title: entry.title.clone(),
-                subtitle: Some(entry.subtitle.clone()),
-                icon: Some(IconRef::Builtin {
-                    name: entry.icon_name.to_owned(),
-                }),
+            scored.push(ScoredEntry {
                 score,
-                completion,
-                actions,
-                view: entry.view,
-                dedupe_key: None,
-                match_indices: m.indices,
-                provider_priority: entry.priority,
+                priority: entry.priority,
+                entry_idx: idx,
+                indices: m.indices,
             });
         }
 
-        // Keep top-K locally before sending across channel to keep IPC & merge ultra-fast.
-        hits.sort_by(gk_core::merge::compare_result_items);
-        hits.truncate(ctx.max_results);
+        let top_k = ctx.max_results.max(1);
+        let cmp_scored = |a: &ScoredEntry, b: &ScoredEntry| {
+            b.score
+                .total_cmp(&a.score)
+                .then_with(|| b.priority.total_cmp(&a.priority))
+                .then_with(|| {
+                    self.entries[a.entry_idx]
+                        .title
+                        .cmp(&self.entries[b.entry_idx].title)
+                })
+                .then_with(|| {
+                    self.entries[a.entry_idx]
+                        .key
+                        .cmp(&self.entries[b.entry_idx].key)
+                })
+        };
+        if scored.len() > top_k {
+            scored.select_nth_unstable_by(top_k, cmp_scored);
+            scored.truncate(top_k);
+        }
+        scored.sort_by(cmp_scored);
+
+        let hits: Vec<ResultItem> = scored
+            .into_iter()
+            .map(|cand| {
+                let entry = &self.entries[cand.entry_idx];
+                let completion = if entry.title.to_lowercase().starts_with(&q_lower)
+                    && entry.title.chars().count() > q_text.chars().count()
+                {
+                    Some(entry.title.clone())
+                } else {
+                    None
+                };
+
+                let primary_action = if entry.dangerous_action {
+                    Action::new("run", "执行命令")
+                        .with_shortcut("Enter")
+                        .dangerous()
+                } else {
+                    Action::new("open", "打开").with_shortcut("Enter")
+                };
+                let actions = vec![
+                    primary_action,
+                    Action::new("reveal", "打开所在位置").with_shortcut("Ctrl+Enter"),
+                    Action::new("copy_title", "复制名称").with_shortcut("Ctrl+C"),
+                ];
+
+                ResultItem {
+                    id: ResultItem::make_id(self.id(), &entry.key),
+                    provider_id: self.id().to_owned(),
+                    title: entry.title.clone(),
+                    subtitle: Some(entry.subtitle.clone()),
+                    icon: Some(IconRef::Builtin {
+                        name: entry.icon_name.to_owned(),
+                    }),
+                    score: cand.score,
+                    completion,
+                    actions,
+                    view: entry.view,
+                    dedupe_key: None,
+                    match_indices: cand.indices,
+                    provider_priority: entry.priority,
+                }
+            })
+            .collect();
+
         let _ = sink.push(hits).await;
         Ok(())
     }
@@ -751,5 +796,22 @@ mod tests {
         let batch = rx.recv().await.expect("batch received");
         assert!(!batch.items.is_empty());
         assert_eq!(batch.items[0].title, "微信");
+
+        // Regression test: single-letter query ("e" matches thousands of synthetic entries)
+        // must return top-K rapidly without excessive allocations or hanging.
+        let (tx2, mut rx2) = mpsc::channel(8);
+        let cancel2 = CancellationToken::new();
+        let sink2 = ResultSink::new("mock", tx2, cancel2.clone());
+        provider
+            .search(
+                &Query::new("e", 2),
+                &SearchContext::default(),
+                sink2,
+                cancel2,
+            )
+            .await
+            .expect("single-letter search succeeds");
+        let batch2 = rx2.recv().await.expect("single-letter batch received");
+        assert_eq!(batch2.items.len(), SearchContext::default().max_results);
     }
 }

@@ -103,7 +103,7 @@ impl From<QueryBatch> for QueryResults {
 /// # Errors
 /// Returns [`AppError`] if dispatching the query fails.
 #[tauri::command]
-pub fn query(
+pub async fn query(
     app: AppHandle,
     state: State<'_, AppState>,
     text: String,

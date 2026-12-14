@@ -3,7 +3,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use gk_core::engine::QueryEngine;
+use gk_core::engine::{QueryEngine, QueryEngineConfig};
 use gk_providers::mock::{
     register_default_mock_providers, MockLatencyController, DEFAULT_MOCK_CATALOG_SIZE,
 };
@@ -87,12 +87,22 @@ impl AppState {
             catalog_size,
         );
 
+        let engine_config = if cfg!(debug_assertions) {
+            QueryEngineConfig {
+                // Unoptimized debug builds scan 10k entries slower than release; avoid premature cutoffs in dev.
+                local_budget_override: Some(std::time::Duration::from_millis(80)),
+                ..QueryEngineConfig::default()
+            }
+        } else {
+            QueryEngineConfig::default()
+        };
+
         let state = Self {
             bar: BarController::with_backdrop_store(Arc::clone(&backdrop_frames)),
             hotkey: HotkeyManager::new(),
             metrics: MetricsStore::new(),
             backdrop_frames,
-            query_engine: Arc::new(QueryEngine::default()),
+            query_engine: Arc::new(QueryEngine::new(engine_config)),
             providers,
             frecency: Arc::clone(&frecency),
             dev_latencies,

@@ -5,8 +5,8 @@
 
 /// Downsample factor applied before box blur (4× reduces pixel count by 16×).
 pub const SNAPSHOT_DOWNSAMPLE: u32 = 4;
-/// Radius in 4×-downsampled pixel space for two-pass box blur (approximates σ ≈ 10px at 1×).
-pub const SNAPSHOT_BLUR_RADIUS: u32 = 3;
+/// Radius in 4×-downsampled pixel space for three-pass box blur (approximates silky Gaussian σ ≈ 22px at 1×).
+pub const SNAPSHOT_BLUR_RADIUS: u32 = 5;
 
 /// Downsamples a 32bpp BGRA image by `factor` using exact box averaging.
 #[must_use]
@@ -70,7 +70,7 @@ pub fn box_blur_two_pass_bgra(buf: &mut [u8], width: u32, height: u32, radius: u
     }
 
     let mut scratch = vec![0u8; w * h * 4];
-    for _ in 0..2 {
+    for _ in 0..3 {
         blur_horizontal(buf, &mut scratch, w, h, r);
         blur_vertical(&scratch, buf, w, h, r);
     }
