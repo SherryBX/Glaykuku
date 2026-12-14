@@ -15,7 +15,9 @@ use crate::error::AppError;
 use crate::platform::{
     default_focus_provider, window_token_of, FocusAcquisitionPath, FocusProvider, WindowToken,
 };
+use crate::window::backdrop::dwm::{apply_dwm_backdrop, DwmBackdropProvider};
 use crate::window::backdrop::snapshot::{SnapshotBackdropProvider, SnapshotFrameStore};
+use crate::window::backdrop::solid::SolidBackdropProvider;
 use crate::window::backdrop::{
     select_backdrop_kind, BackdropEnvironment, BackdropFrame, BackdropKind, BackdropProvider,
 };
@@ -548,17 +550,21 @@ impl BarController {
                     let env_override = std::env::var("GK_BACKDROP").ok();
                     let backdrop_kind =
                         select_backdrop_kind(env_override.as_deref(), None, backdrop_env);
-                    let backdrop_url = if backdrop_kind == BackdropKind::Snapshot {
-                        match self.snapshot_provider.prepare(bar_rect) {
-                            Ok(BackdropFrame::Image { asset_url }) => Some(asset_url),
-                            Ok(BackdropFrame::None) => None,
-                            Err(err) => {
-                                tracing::warn!(%err, "SnapshotBlur capture failed; continuing without frame");
-                                None
-                            }
+                    if let Some(tok) = window_token_of(&window) {
+                        let _ = apply_dwm_backdrop(tok.0, backdrop_kind == BackdropKind::Dwm);
+                    }
+                    let provider: &dyn BackdropProvider = match backdrop_kind {
+                        BackdropKind::Snapshot => &self.snapshot_provider,
+                        BackdropKind::Dwm => &DwmBackdropProvider,
+                        BackdropKind::Solid => &SolidBackdropProvider,
+                    };
+                    let backdrop_url = match provider.prepare(bar_rect) {
+                        Ok(BackdropFrame::Image { asset_url }) => Some(asset_url),
+                        Ok(BackdropFrame::None) => None,
+                        Err(err) => {
+                            tracing::warn!(%err, ?backdrop_kind, "backdrop prepare failed; continuing gracefully");
+                            None
                         }
-                    } else {
-                        None
                     };
                     if let Err(err) = window.show() {
                         self.lock_machine().abort_show();

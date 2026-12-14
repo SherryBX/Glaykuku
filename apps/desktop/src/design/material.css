@@ -75,6 +75,10 @@
   box-shadow: var(--gk-inner-highlight);
 }
 
+[data-backdrop='dwm'] .gk-stage {
+  padding: 0;
+}
+
 [data-high-contrast='true'] .gk-material::before {
   background: var(--gk-rim-solid);
 }
