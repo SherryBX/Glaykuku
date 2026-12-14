@@ -92,102 +92,108 @@
   --gk-font-weight-chip-sub: 400;
   --gk-line-height-chip: 1.25;
 
-  /* §3.1 Dark theme (default — authentic Apple Liquid Glass smoked frosted crystal) */
+  /* §3.1 Dark theme (default — luminous semi-transparent frosted crystal glass) */
   --gk-text-primary: rgba(255, 255, 255, 0.99);
-  --gk-text-placeholder: rgba(244, 247, 255, 0.86);
-  --gk-text-ghost: rgba(244, 247, 255, 0.44);
-  --gk-text-chip-title: rgba(255, 255, 255, 0.96);
-  --gk-text-unmatched: rgba(242, 246, 255, 0.88);
-  --gk-text-chip-sub: rgba(235, 240, 250, 0.84);
-  --gk-text-muted: rgba(226, 232, 244, 0.78);
+  --gk-text-placeholder: rgba(248, 250, 255, 0.9);
+  --gk-text-ghost: rgba(244, 247, 255, 0.46);
+  --gk-text-chip-title: rgba(255, 255, 255, 0.98);
+  --gk-text-unmatched: rgba(244, 248, 255, 0.9);
+  --gk-text-chip-sub: rgba(240, 244, 255, 0.9);
+  --gk-text-muted: rgba(232, 238, 250, 0.85);
   --gk-match-color: #ffffff;
   --gk-match-bg: transparent;
-  --gk-match-glow: 0 0 12px rgba(255, 255, 255, 0.24);
-  --gk-text-shadow: 0 1px 2px rgba(0, 0, 0, 0.26);
-  --gk-icon-color: rgba(255, 255, 255, 0.78);
-  --gk-icon-color-active: rgba(255, 255, 255, 0.98);
-  --gk-icon-drop-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.22));
+  --gk-match-glow: 0 0 12px rgba(255, 255, 255, 0.28);
+  --gk-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34);
+  --gk-icon-color: rgba(255, 255, 255, 0.84);
+  --gk-icon-color-active: rgba(255, 255, 255, 0.99);
+  --gk-icon-drop-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
 
-  /* Multi-stop smoked crystal glass letting blurred desktop light bloom through */
+  /* Airy semi-transparent frosted crystal veil with controlled highlight luminance for >=4.5:1 AA */
   --gk-tint: linear-gradient(
     180deg,
-    rgba(36, 41, 56, 0.42) 0%,
-    rgba(22, 26, 38, 0.48) 54%,
-    rgba(14, 17, 26, 0.54) 100%
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(24, 30, 44, 0.34) 20%,
+    rgba(18, 23, 36, 0.4) 64%,
+    rgba(13, 17, 28, 0.46) 100%
   );
-  --gk-flyout-tint: linear-gradient(180deg, rgba(30, 34, 48, 0.52) 0%, rgba(18, 21, 32, 0.6) 100%);
-  --gk-backdrop: blur(48px) saturate(215%) brightness(1.03);
-  --gk-flyout-backdrop: blur(48px) saturate(210%) brightness(1.03);
-  --gk-snapshot-boost: saturate(210%) brightness(1.03);
+  --gk-flyout-tint: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(24, 30, 44, 0.38) 18%,
+    rgba(14, 19, 30, 0.48) 100%
+  );
+  --gk-backdrop: blur(28px) saturate(165%) brightness(0.84);
+  --gk-flyout-backdrop: blur(28px) saturate(160%) brightness(0.84);
+  --gk-snapshot-boost: saturate(165%) brightness(0.86) contrast(0.95);
 
-  /* Chromatic cool-prism dual-diagonal Fresnel specular rim */
+  /* Luminous cool-crystal dual-diagonal Fresnel rim */
   --gk-rim: linear-gradient(
     142deg,
-    rgba(255, 255, 255, 0.64) 0%,
-    rgba(226, 238, 255, 0.24) 22%,
-    rgba(255, 255, 255, 0.05) 50%,
-    rgba(196, 224, 255, 0.18) 78%,
-    rgba(255, 255, 255, 0.44) 100%
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(235, 244, 255, 0.34) 24%,
+    rgba(255, 255, 255, 0.14) 50%,
+    rgba(215, 232, 255, 0.28) 78%,
+    rgba(255, 255, 255, 0.56) 100%
   );
   --gk-rim-solid: rgba(255, 255, 255, 0.16);
-  /* 3-layer sculpted glass inner bevel: razor top catch-light + soft scatter + lower depth groove */
+  /* 3-layer sculpted glass inner bevel: razor top catch-light + upper edge scatter + lower depth groove */
   --gk-inner-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.52), inset 0 2px 12px rgba(255, 255, 255, 0.08),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.56), inset 0 2px 10px rgba(255, 255, 255, 0.09),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.24);
   --gk-sheen:
     radial-gradient(
-      ellipse 80% 55% at 48% -18%,
-      rgba(255, 255, 255, 0.18) 0%,
-      rgba(255, 255, 255, 0.04) 48%,
-      transparent 74%
+      ellipse 78% 40% at 50% -22%,
+      rgba(255, 255, 255, 0.14) 0%,
+      rgba(255, 255, 255, 0.03) 44%,
+      transparent 70%
     ),
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.02) 32%,
-      transparent 52%
+      rgba(255, 255, 255, 0.1) 0%,
+      rgba(255, 255, 255, 0.02) 22%,
+      transparent 38%
     );
-  --gk-noise-opacity: 0.032;
-  --gk-noise-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --gk-noise-opacity: 0.048;
+  --gk-noise-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --gk-shadow:
-    0 26px 64px -12px rgba(0, 0, 0, 0.58), 0 10px 26px -6px rgba(0, 0, 0, 0.36),
-    0 0 0 1px rgba(0, 0, 0, 0.28);
+    0 24px 60px -12px rgba(0, 0, 0, 0.5), 0 8px 24px -6px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.24);
   --gk-flyout-shadow:
-    0 24px 58px -10px rgba(0, 0, 0, 0.56), 0 8px 22px -4px rgba(0, 0, 0, 0.34),
-    0 0 0 1px rgba(0, 0, 0, 0.26);
+    0 22px 54px -10px rgba(0, 0, 0, 0.48), 0 8px 20px -4px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(0, 0, 0, 0.24);
   --gk-solid-bg: #1c1d22;
 
   /* Inner frosted crystal controls & inverted iOS action badge */
   --gk-surface-chip: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.15) 0%,
-    rgba(255, 255, 255, 0.09) 100%
+    rgba(255, 255, 255, 0.11) 0%,
+    rgba(255, 255, 255, 0.05) 100%
   );
   --gk-surface-chip-hover: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.14) 100%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.11) 100%
   );
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.26);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.24);
   --gk-chip-border: rgba(255, 255, 255, 0.22);
   --gk-chip-top-highlight:
     inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
-  --gk-counter-bg: rgba(0, 0, 0, 0.28);
+  --gk-counter-bg: rgba(0, 0, 0, 0.34);
   --gk-pill-inverted-bg: rgba(255, 255, 255, 0.94);
   --gk-pill-inverted-fg: #11131a;
   --gk-surface-flyout: transparent;
   --gk-surface-row-hover: rgba(255, 255, 255, 0.09);
   --gk-surface-row-selected: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.12) 100%
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.09) 100%
   );
-  --gk-row-selected-border: rgba(255, 255, 255, 0.22);
+  --gk-row-selected-border: rgba(255, 255, 255, 0.24);
   --gk-row-selected-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.14);
-  --gk-surface-footer: rgba(255, 255, 255, 0.04);
-  --gk-divider: rgba(255, 255, 255, 0.12);
-  --gk-kbd-bg: rgba(0, 0, 0, 0.28);
+    inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
+  --gk-surface-footer: rgba(255, 255, 255, 0.05);
+  --gk-divider: rgba(255, 255, 255, 0.14);
+  --gk-kbd-bg: rgba(0, 0, 0, 0.32);
   --gk-kbd-border: rgba(255, 255, 255, 0.22);
   --gk-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.24);
   --gk-selection-bg: rgba(255, 255, 255, 0.28);
@@ -258,20 +264,20 @@
   --gk-icon-color: rgba(24, 30, 44, 0.68);
   --gk-icon-color-active: rgba(15, 18, 26, 0.94);
   --gk-icon-drop-shadow: none;
-  --gk-backdrop: blur(48px) saturate(210%) brightness(1.06);
-  --gk-flyout-backdrop: blur(48px) saturate(205%) brightness(1.05);
-  --gk-snapshot-boost: saturate(205%) brightness(1.06);
+  --gk-backdrop: blur(28px) saturate(190%) brightness(1.08);
+  --gk-flyout-backdrop: blur(28px) saturate(185%) brightness(1.06);
+  --gk-snapshot-boost: saturate(180%) brightness(1.08) contrast(0.96);
 
   --gk-tint: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.62) 0%,
-    rgba(248, 251, 255, 0.5) 54%,
-    rgba(238, 244, 252, 0.6) 100%
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(246, 250, 255, 0.34) 50%,
+    rgba(238, 245, 255, 0.46) 100%
   );
   --gk-flyout-tint: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.7) 0%,
-    rgba(245, 249, 255, 0.74) 100%
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(245, 249, 255, 0.62) 100%
   );
   --gk-rim: linear-gradient(
     142deg,
