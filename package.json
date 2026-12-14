@@ -2,15 +2,15 @@
   "name": "glaykuku",
   "version": "0.1.0",
   "private": true,
-  "description": "Glaykuku — A lightweight, Windows-native 12px floating launcher bar",
+  "description": "A lightweight, Windows-native floating command launcher built with Tauri 2, Rust, and React.",
   "license": "MIT",
   "packageManager": "pnpm@11.7.0",
   "engines": {
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @glaykuku/desktop dev",
-    "build": "pnpm --filter @glaykuku/desktop build",
+    "dev": "pnpm --filter desktop dev",
+    "build": "pnpm --filter desktop build",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",

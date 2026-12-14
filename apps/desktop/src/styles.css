@@ -1,0 +1,35 @@
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Microsoft YaHei UI', sans-serif;
+  user-select: none;
+}
+
+.gk-placeholder-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.gk-placeholder-bar {
+  display: flex;
+  align-items: center;
+  width: 680px;
+  height: 56px;
+  padding: 0 18px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: rgba(32, 32, 34, 0.82);
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}

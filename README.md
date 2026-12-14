@@ -1,22 +1,60 @@
 # Glaykuku
 
-> 按一下热键，一条安静的 12px 玻璃栏出现在屏幕上方；输入几个字，回车，事情办完，它消失。
+A lightweight, Windows-native floating command launcher designed for instant recall, minimal visual footprint, and keyboard-first productivity.
 
-Windows 原生质感、即用即走的单条悬浮启动栏（Tauri 2 + Rust + React 19 + TypeScript）。
+## Overview
 
-## 仓库结构
+Glaykuku delivers a single-row, 12px rounded acrylic floating bar on Windows 10 (21H2+) and Windows 11. Built on **Tauri 2**, **Rust**, and **React 19 / TypeScript**, it combines sub-50ms invocation latency, IME-safe input handling, fuzzy and Pinyin search, and a local-first architecture with zero telemetry.
 
-参见 [docs/02-architecture.md](docs/02-architecture.md) §3。
+### Key Characteristics
 
-## 快速开始
+- **Instant & Quiet**: Single-row floating bar (`680 × 56 px`, `12px` corner radius) with no default expanded list in idle state and a clean 34px borderless avatar on the right.
+- **Native Windows Experience**: Windows 11 Fluent geometry, system theme and accent awareness, DPI-aware multi-monitor positioning, and global hotkey invocation (`Alt+Space`, fallback `Alt+Q`).
+- **Local-First & Private**: Zero telemetry, per-user installation without administrator privileges, local SQLite storage, and Windows Credential Manager integration for secrets.
+- **Extensible Architecture**: Modular Rust workspace (`gk-core`, `gk-providers`, `gk-storage`, `gk-plugin-host`) paired with a strict TypeScript frontend and generated IPC contracts.
 
-> 完整开发指南将在 M00-09 补充至 `docs/dev-setup.md`。
+## Repository Layout
+
+```text
+glaykuku/
+├── apps/desktop/        # Tauri 2 desktop shell + React 19 / Vite UI
+├── crates/              # Rust workspace crates (core, providers, storage, plugin-host)
+├── packages/            # Shared TypeScript packages (ipc-types, plugin-sdk)
+├── plugins/examples/    # Official example plugins
+├── e2e/                 # Playwright visual regression & WebDriver E2E suites
+└── docs/                # Vision, design specification, architecture, quality bar, ADRs
+```
+
+See [docs/02-architecture.md](docs/02-architecture.md) for the full system architecture.
+
+## Quick Start
+
+### Prerequisites
+
+- **OS**: Windows 10 (21H2+) or Windows 11
+- **Node.js**: v22 LTS or newer
+- **pnpm**: v11+
+- **Rust**: Stable toolchain (`rustfmt`, `clippy`)
+- **Build Tools**: Visual Studio Build Tools ("Desktop development with C++")
+- **Runtime**: Microsoft Edge WebView2 Runtime
+
+### Development
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-## 许可
+### Verification
 
-MIT
+```bash
+pnpm check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+> Detailed setup and troubleshooting instructions will be maintained in `docs/dev-setup.md`.
+
+## License
+
+Licensed under the [MIT License](LICENSE).
