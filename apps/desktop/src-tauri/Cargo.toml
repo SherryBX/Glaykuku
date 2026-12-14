@@ -31,6 +31,7 @@ serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
 tauri = { version = "2", features = [] }
+tauri-plugin-global-shortcut.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
 tracing.workspace = true

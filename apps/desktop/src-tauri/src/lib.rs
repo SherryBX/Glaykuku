@@ -1,6 +1,7 @@
 pub mod app_state;
 pub mod commands;
 pub mod error;
+pub mod hotkey;
 pub mod logging;
 pub mod telemetry_none;
 pub mod window;
@@ -8,6 +9,7 @@ pub mod window;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
+use tauri::Manager;
 use tauri_specta::{collect_commands, collect_events, Builder};
 
 use crate::app_state::AppState;
@@ -109,10 +111,21 @@ pub fn try_run() -> anyhow::Result<()> {
     }
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::new())
         .invoke_handler(specta_builder.invoke_handler())
         .setup(move |app| {
             specta_builder.mount_events(app)?;
+
+            let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+            let state = app.state::<AppState>();
+            if let Err(err) = state
+                .hotkey
+                .register_initial(app.handle(), Some(&cfg.hotkey))
+            {
+                tracing::error!(%err, "failed to register initial global hotkey");
+            }
+
             // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).
             Ok(())
         })
