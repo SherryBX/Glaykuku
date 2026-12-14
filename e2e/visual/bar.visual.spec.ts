@@ -5,20 +5,15 @@ const DETERMINISTIC_AVATAR_SVG =
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68">
       <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#38bdf8"/>
-          <stop offset="55%" stop-color="#2563eb"/>
-          <stop offset="100%" stop-color="#4338ca"/>
-        </linearGradient>
-        <radialGradient id="glow" cx="32%" cy="28%" r="58%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        <radialGradient id="orb" cx="32%" cy="26%" r="74%">
+          <stop offset="0%" stop-color="#3a3a42"/>
+          <stop offset="55%" stop-color="#1e1e23"/>
+          <stop offset="100%" stop-color="#111114"/>
         </radialGradient>
       </defs>
-      <rect width="68" height="68" fill="url(#bg)"/>
-      <rect width="68" height="68" fill="url(#glow)"/>
-      <circle cx="34" cy="26" r="11" fill="#f8fafc" fill-opacity="0.92"/>
-      <path d="M14 62c3-13 12-19 20-19s17 6 20 19" fill="#f8fafc" fill-opacity="0.92"/>
+      <rect width="68" height="68" fill="url(#orb)"/>
+      <circle cx="34" cy="34" r="18" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5"/>
+      <path d="M34 15 38.2 29.8 53 34 38.2 38.2 34 53 29.8 38.2 15 34 29.8 29.8Z" fill="#f5f5f7" fill-opacity="0.92"/>
     </svg>`,
   );
 
@@ -219,7 +214,7 @@ async function assertDesignSpecGeometry(page: Page): Promise<void> {
   expect(Math.abs((box?.height ?? 0) - 56)).toBeLessThanOrEqual(0.5);
 
   const barRadius = await bar.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(barRadius).toBe('12px');
+  expect(barRadius).toBe('20px');
 
   const avatar = page.getByTestId('gk-avatar');
   const avatarBox = await avatar.boundingBox();
@@ -376,6 +371,21 @@ test.describe('M02 Visual Regression Baselines (12px Single-Row Bar)', () => {
       await input.press('Control+k');
       await expect(page.getByTestId('gk-action-flyout')).toBeVisible();
       await expect(page).toHaveScreenshot('action-flyout-open.png');
+    });
+
+    test('opt-in 12px Panel Mode toggled via AvatarMenu', async ({ page }) => {
+      await page.setViewportSize({ width: 760, height: 320 });
+      await mountVisualStage(page, {
+        theme: 'dark',
+        backdropKind: 'snapshot',
+        mockResults: sampleResults,
+      });
+      await page.getByTestId('gk-avatar').click();
+      await expect(page.getByTestId('gk-avatar-menu')).toBeVisible();
+      await page.getByTestId('gk-avatar-menu-mode').click();
+      await page.getByRole('combobox').fill('Visual S');
+      await expect(page.getByTestId('gk-result-panel')).toBeVisible();
+      await expect(page).toHaveScreenshot('panel-mode-open.png');
     });
   });
 });

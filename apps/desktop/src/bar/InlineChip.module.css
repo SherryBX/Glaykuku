@@ -1,11 +1,13 @@
 @keyframes gk-chip-enter {
   from {
     opacity: 0;
-    transform: translate3d(var(--gk-chip-translate-x), 0, 0);
+    transform: translate3d(var(--gk-chip-translate-x), 0, 0) scale(var(--gk-show-scale-from));
+    filter: blur(var(--gk-enter-blur));
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
   }
 }
 
@@ -15,15 +17,24 @@
   gap: var(--gk-chip-gap);
   height: var(--gk-chip-height);
   max-width: 100%;
-  padding: 0 var(--gk-chip-pad-x);
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: var(--gk-chip-pad-x);
+  padding-right: var(--gk-chip-pad-right);
   border-radius: var(--gk-chip-radius);
   background: var(--gk-surface-chip);
+  box-shadow:
+    inset 0 0 0 1px var(--gk-chip-border),
+    var(--gk-chip-top-highlight);
   color: var(--gk-text-chip-title);
   box-sizing: border-box;
   border: 0;
   cursor: pointer;
-  will-change: transform, opacity;
-  animation: gk-chip-enter var(--gk-duration-chip) var(--gk-ease-out) both;
+  will-change: transform, opacity, filter;
+  transition:
+    background var(--gk-duration-hover) var(--gk-ease-out),
+    transform var(--gk-duration-hover) var(--gk-ease-spring);
+  animation: gk-chip-enter var(--gk-duration-chip) var(--gk-ease-spring) both;
 }
 
 .chip:hover {
@@ -32,6 +43,7 @@
 
 .chip:active {
   background: var(--gk-surface-chip-active);
+  transform: scale(var(--gk-press-scale));
 }
 
 .chip:focus-visible {
@@ -40,29 +52,34 @@
 }
 
 .chipDanger {
+  padding-left: var(--gk-bar-gap);
+  padding-right: var(--gk-bar-gap);
   background: var(--gk-danger-surface);
+  box-shadow: inset 0 0 0 1px var(--gk-danger-border);
   color: var(--gk-danger);
 }
 
 .chipHint {
   cursor: default;
   background: transparent;
+  box-shadow: none;
   color: var(--gk-text-chip-sub);
   padding-right: 0;
 }
 
-.chipError {
-  cursor: default;
-  background: var(--gk-danger-surface);
-  color: var(--gk-danger);
+.chipHint:hover,
+.chipHint:active {
+  background: transparent;
+  transform: none;
 }
 
-.icon {
-  width: var(--gk-chip-icon);
-  height: var(--gk-chip-icon);
-  flex-shrink: 0;
-  color: var(--gk-icon-color);
-  display: block;
+.chipError {
+  cursor: default;
+  padding-left: var(--gk-bar-gap);
+  padding-right: var(--gk-bar-gap);
+  background: var(--gk-danger-surface);
+  box-shadow: inset 0 0 0 1px var(--gk-danger-border);
+  color: var(--gk-danger);
 }
 
 .textGroup {
@@ -77,6 +94,7 @@
   font-family: var(--gk-font-text);
   font-size: var(--gk-font-size-chip-title);
   font-weight: var(--gk-font-weight-chip-title);
+  letter-spacing: var(--gk-letter-spacing-chip);
   line-height: var(--gk-line-height-chip);
   color: var(--gk-text-chip-title);
   white-space: nowrap;
@@ -96,9 +114,29 @@
 
 .counter {
   font-family: var(--gk-font-small);
-  font-size: var(--gk-font-size-chip-sub);
+  font-size: var(--gk-font-size-counter);
+  font-weight: var(--gk-font-weight-chip-title);
   color: var(--gk-text-chip-sub);
+  background: var(--gk-counter-bg);
+  border-radius: var(--gk-counter-radius);
+  padding: var(--gk-counter-pad-y) var(--gk-counter-pad-x);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.returnPill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--gk-return-pill-size);
+  height: var(--gk-return-pill-size);
+  border-radius: var(--gk-chip-radius);
+  background: var(--gk-pill-inverted-bg);
+  color: var(--gk-pill-inverted-fg);
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-shortcut);
+  font-weight: var(--gk-font-weight-chip-title);
+  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -122,9 +160,11 @@
 @media (prefers-reduced-motion: reduce) {
   .chip {
     animation: none;
+    transition: none;
   }
 }
 
 [data-reduced-motion='true'] .chip {
   animation: none;
+  transition: none;
 }

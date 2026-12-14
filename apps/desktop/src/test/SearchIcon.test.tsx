@@ -6,7 +6,7 @@ describe('SearchIcon', () => {
   it('renders 19px thin magnifying glass by default and swaps to loading ring when busy', () => {
     const { rerender } = render(<SearchIcon />);
     const icon = screen.getByTestId('gk-search-icon');
-    expect(icon).toHaveAttribute('stroke-width', '1.85');
+    expect(icon).toHaveAttribute('stroke-width', '1.65');
     expect(screen.queryByTestId('gk-search-loading')).not.toBeInTheDocument();
 
     rerender(<SearchIcon loading />);

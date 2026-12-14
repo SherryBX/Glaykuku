@@ -14,5 +14,16 @@
   "bar.detachedPlaceholder": "Detached view container (provider / plugin surface)",
   "bar.detachedEscHint": "Press Esc to collapse",
   "bar.resultsListLabel": "Search results",
+  "bar.footerNavigate": "Navigate",
+  "bar.footerOpen": "Open",
+  "bar.footerActions": "Actions",
+  "bar.menuDisplayMode": "Display mode",
+  "bar.modeInline": "Inline",
+  "bar.modePanel": "Panel",
+  "bar.menuTheme": "Appearance",
+  "bar.themeDark": "Dark",
+  "bar.themeLight": "Light",
+  "bar.menuResetLearning": "Reset learning",
+  "bar.menuHide": "Hide bar",
   "settings.title": "Glaykuku Settings"
 }

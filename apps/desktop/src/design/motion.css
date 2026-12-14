@@ -1,17 +1,18 @@
 /*
- * GPU-composited show/hide transitions for the Glaykuku command bar.
- * Strictly animates `opacity` and `transform` only — zero layout or paint properties.
- * All durations, easings, scales, and offsets come from design/tokens.css.
+ * 60fps.design GPU-composited spring show/hide transitions for the Glaykuku command bar.
+ * Animates only compositor-friendly properties (`opacity`, `transform`, subtle `filter` settle).
  */
 
 @keyframes gk-bar-enter {
   from {
     opacity: 0;
     transform: translate3d(0, var(--gk-show-translate-y), 0) scale(var(--gk-show-scale-from));
+    filter: blur(var(--gk-enter-blur));
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
   }
 }
 
@@ -27,8 +28,8 @@
 }
 
 .gk-motion-enter {
-  will-change: transform, opacity;
-  animation: gk-bar-enter var(--gk-duration-show) var(--gk-ease-out) both;
+  will-change: transform, opacity, filter;
+  animation: gk-bar-enter var(--gk-duration-show) var(--gk-ease-spring) both;
 }
 
 .gk-motion-exit {

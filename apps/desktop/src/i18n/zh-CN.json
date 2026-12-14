@@ -14,5 +14,16 @@
   "bar.detachedPlaceholder": "独立视图容器（由 Provider / 插件渲染）",
   "bar.detachedEscHint": "按 Esc 收回单条栏",
   "bar.resultsListLabel": "搜索结果列表",
+  "bar.footerNavigate": "选择",
+  "bar.footerOpen": "打开",
+  "bar.footerActions": "更多操作",
+  "bar.menuDisplayMode": "展示模式",
+  "bar.modeInline": "行内单条",
+  "bar.modePanel": "面板列表",
+  "bar.menuTheme": "外观主题",
+  "bar.themeDark": "深色",
+  "bar.themeLight": "浅色",
+  "bar.menuResetLearning": "重置排序学习",
+  "bar.menuHide": "隐藏搜索栏",
   "settings.title": "Glaykuku 设置"
 }

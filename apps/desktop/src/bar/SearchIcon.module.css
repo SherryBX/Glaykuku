@@ -7,6 +7,11 @@
   color: var(--gk-icon-color);
   filter: var(--gk-icon-drop-shadow);
   display: block;
+  transition: color var(--gk-duration-hover) var(--gk-ease-out);
+}
+
+.iconActive {
+  color: var(--gk-icon-color-active);
 }
 
 .spinnerWrap {

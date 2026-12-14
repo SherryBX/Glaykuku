@@ -16,26 +16,26 @@ describe('design/tokens.css specification invariants', () => {
   it('locks critical geometry tokens per docs/01-design-spec.md §1', () => {
     expect(extractToken(tokensCss, '--gk-bar-width')).toBe('680px');
     expect(extractToken(tokensCss, '--gk-bar-height')).toBe('56px');
-    expect(extractToken(tokensCss, '--gk-bar-radius')).toBe('12px');
-    expect(extractToken(tokensCss, '--gk-bar-pad-left')).toBe('18px');
+    expect(extractToken(tokensCss, '--gk-bar-radius')).toBe('20px');
+    expect(extractToken(tokensCss, '--gk-bar-pad-left')).toBe('19px');
     expect(extractToken(tokensCss, '--gk-bar-pad-right')).toBe('11px');
     expect(extractToken(tokensCss, '--gk-bar-gap')).toBe('14px');
-    expect(extractToken(tokensCss, '--gk-icon-search')).toBe('19px');
+    expect(extractToken(tokensCss, '--gk-icon-search')).toBe('18px');
     expect(extractToken(tokensCss, '--gk-avatar-size')).toBe('34px');
-    expect(extractToken(tokensCss, '--gk-control-radius')).toBe('4px');
-    expect(extractToken(tokensCss, '--gk-chip-radius')).toBe('6px');
-    expect(extractToken(tokensCss, '--gk-flyout-radius')).toBe('12px');
+    expect(extractToken(tokensCss, '--gk-control-radius')).toBe('6px');
+    expect(extractToken(tokensCss, '--gk-chip-radius')).toBe('999px');
+    expect(extractToken(tokensCss, '--gk-flyout-radius')).toBe('18px');
     expect(extractToken(tokensCss, '--gk-margin-x')).toBe('40px');
     expect(extractToken(tokensCss, '--gk-margin-top')).toBe('24px');
     expect(extractToken(tokensCss, '--gk-margin-bottom')).toBe('56px');
   });
 
   it('locks typography, motion, theme, solid fallback, and high-contrast blocks', () => {
-    expect(extractToken(tokensCss, '--gk-font-size-input')).toBe('17px');
-    expect(extractToken(tokensCss, '--gk-duration-show')).toBe('140ms');
-    expect(extractToken(tokensCss, '--gk-duration-hide')).toBe('90ms');
-    expect(extractToken(tokensCss, '--gk-duration-chip')).toBe('120ms');
-    expect(extractToken(tokensCss, '--gk-duration-flyout')).toBe('160ms');
+    expect(extractToken(tokensCss, '--gk-font-size-input')).toBe('16.5px');
+    expect(extractToken(tokensCss, '--gk-duration-show')).toBe('170ms');
+    expect(extractToken(tokensCss, '--gk-duration-hide')).toBe('95ms');
+    expect(extractToken(tokensCss, '--gk-duration-chip')).toBe('150ms');
+    expect(extractToken(tokensCss, '--gk-duration-flyout')).toBe('180ms');
     expect(tokensCss).toContain("[data-theme='light']");
     expect(tokensCss).toContain("[data-backdrop='solid']");
     expect(tokensCss).toContain('@media (forced-colors: active)');

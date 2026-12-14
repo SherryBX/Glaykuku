@@ -220,5 +220,17 @@ describe('M03-12..17 & M03-21 InlineChip, GhostCompletion, ActionFlyout, PanelMo
 
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByTestId('gk-detached-view')).not.toBeInTheDocument();
+
+    // Clicking the borderless avatar opens AvatarMenu, toggles mode, and Esc closes cleanly
+    fireEvent.click(screen.getByTestId('gk-avatar'));
+    expect(screen.getByTestId('gk-avatar-menu')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('gk-avatar-menu-mode'));
+    expect(useBarStore.getState().displayMode).toBe('inline');
+    expect(screen.queryByTestId('gk-avatar-menu')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('gk-avatar'));
+    expect(screen.getByTestId('gk-avatar-menu')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('gk-avatar-menu')).not.toBeInTheDocument();
   });
 });

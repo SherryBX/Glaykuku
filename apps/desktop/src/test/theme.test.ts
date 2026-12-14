@@ -8,8 +8,8 @@ import {
 
 describe('theme & accent WCAG contrast enforcement', () => {
   it('ensures accent colors meet >= 4.5:1 contrast on both dark and light bar surfaces', () => {
-    const lightSurface = '#F3F5F8';
-    const darkSurface = '#1C2333';
+    const lightSurface = '#F7F5F0';
+    const darkSurface = '#111113';
 
     for (const rawAccent of ['#60CDFF', '#FFFF00', '#005FB8', '#223344', '#FF5599', '#10B981']) {
       const lightAccent = resolveReadableAccent(rawAccent, 'light');
@@ -42,6 +42,6 @@ describe('theme & accent WCAG contrast enforcement', () => {
     expect(root.dataset['highContrast']).toBe('false');
     expect(root.dataset['reducedMotion']).toBe('true');
     const appliedAccent = root.style.getPropertyValue('--gk-accent');
-    expect(contrastRatio(appliedAccent, '#F3F5F8')).toBeGreaterThanOrEqual(MIN_WCAG_AA_CONTRAST);
+    expect(contrastRatio(appliedAccent, '#F7F5F0')).toBeGreaterThanOrEqual(MIN_WCAG_AA_CONTRAST);
   });
 });

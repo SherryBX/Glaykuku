@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemAppearance } from '../design/theme';
 import {
   executeAction,
   notifyBarReady,
+  resetFrecency,
   resizeBar,
   type SearchAction,
   type SearchResultItem,
@@ -11,6 +12,7 @@ import { dispatchSearchQuery, useQueryPipeline } from '../ipc/query';
 import { useBarStore } from '../state/barStore';
 import { ActionFlyout } from './ActionFlyout';
 import { Avatar } from './Avatar';
+import { AvatarMenu } from './AvatarMenu';
 import { BarShell } from './BarShell';
 import { DetachedView } from './DetachedView';
 import { computeGhostSuffix, GhostCompletion } from './GhostCompletion';
@@ -27,12 +29,20 @@ export interface BarAppProps {
 }
 
 const SINGLE_ROW_WINDOW_HEIGHT = 136;
+const AVATAR_MENU_WINDOW_HEIGHT = 330;
 const FLYOUT_WINDOW_HEIGHT = 360;
 const DETACHED_WINDOW_HEIGHT = 560;
 
 export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRequestedHeightRef = useRef<number>(SINGLE_ROW_WINDOW_HEIGHT);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [activeTheme, setActiveTheme] = useState<'dark' | 'light'>(() =>
+    typeof document !== 'undefined' && document.documentElement.dataset['theme'] === 'light'
+      ? 'light'
+      : 'dark',
+  );
 
   const query = useBarStore((state) => state.query);
   const results = useBarStore((state) => state.results);
@@ -48,6 +58,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   const backdropUrl = useBarStore((state) => state.backdropUrl);
 
   const setSelectedIndex = useBarStore((state) => state.setSelectedIndex);
+  const setDisplayMode = useBarStore((state) => state.setDisplayMode);
   const setFlyoutOpen = useBarStore((state) => state.setFlyoutOpen);
   const setConfirmDangerousKey = useBarStore((state) => state.setConfirmDangerousKey);
   const setDetachedView = useBarStore((state) => state.setDetachedView);
@@ -55,7 +66,11 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
 
   useSystemAppearance();
   useQueryPipeline();
-  const { motionClassName, requestHide } = useBarLifecycle(inputRef);
+  const { motionClassName, requestHide } = useBarLifecycle(inputRef, {
+    onHidden: () => {
+      setAvatarMenuOpen(false);
+    },
+  });
 
   const selectedItem: SearchResultItem | undefined = results[selectedIndex];
   const ghostSuffix = computeGhostSuffix(query, selectedItem);
@@ -83,6 +98,24 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   }, []);
 
   useEffect(() => {
+    if (!avatarMenuOpen) {
+      return undefined;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        setAvatarMenuOpen(false);
+        inputRef.current?.focus({ preventScroll: true });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [avatarMenuOpen]);
+
+  useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
       void notifyBarReady().catch(() => {
         // Running in non-Tauri preview/test environment.
@@ -99,6 +132,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
     query.trim().length > 0 &&
     results.length > 0 &&
     !flyoutOpen &&
+    !avatarMenuOpen &&
     detachedView === null;
 
   useEffect(() => {
@@ -108,16 +142,22 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
     let targetHeight = SINGLE_ROW_WINDOW_HEIGHT;
     if (detachedView !== null) {
       targetHeight = DETACHED_WINDOW_HEIGHT;
+    } else if (avatarMenuOpen) {
+      targetHeight = AVATAR_MENU_WINDOW_HEIGHT;
     } else if (flyoutOpen) {
       targetHeight = FLYOUT_WINDOW_HEIGHT;
     } else if (showPanel) {
       const rows = Math.min(results.length, PANEL_MAX_ROWS);
-      targetHeight = SINGLE_ROW_WINDOW_HEIGHT + 16 + rows * 48;
+      targetHeight = SINGLE_ROW_WINDOW_HEIGHT + 56 + rows * 52;
     }
+    if (targetHeight === lastRequestedHeightRef.current) {
+      return;
+    }
+    lastRequestedHeightRef.current = targetHeight;
     void resizeBar(targetHeight).catch(() => {
       // Ignore outside native Tauri shell.
     });
-  }, [detachedView, flyoutOpen, results.length, showPanel]);
+  }, [avatarMenuOpen, detachedView, flyoutOpen, results.length, showPanel]);
 
   const runItemAction = useCallback(
     (item: SearchResultItem | undefined, action: SearchAction | undefined) => {
@@ -168,7 +208,42 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   );
 
   const handleQueryChange = useCallback((nextText: string) => {
+    setAvatarMenuOpen(false);
     dispatchSearchQuery(nextText);
+  }, []);
+
+  const handleToggleAvatarMenu = useCallback(() => {
+    setFlyoutOpen(false);
+    const currentTheme =
+      typeof document !== 'undefined' && document.documentElement.dataset['theme'] === 'light'
+        ? 'light'
+        : 'dark';
+    setActiveTheme(currentTheme);
+    setAvatarMenuOpen((prev) => !prev);
+  }, [setFlyoutOpen]);
+
+  const handleToggleDisplayMode = useCallback(() => {
+    setDisplayMode(displayMode === 'panel' ? 'inline' : 'panel');
+    setAvatarMenuOpen(false);
+    inputRef.current?.focus({ preventScroll: true });
+  }, [displayMode, setDisplayMode]);
+
+  const handleToggleTheme = useCallback(() => {
+    const next = activeTheme === 'light' ? 'dark' : 'light';
+    setActiveTheme(next);
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset['theme'] = next;
+    }
+    setAvatarMenuOpen(false);
+    inputRef.current?.focus({ preventScroll: true });
+  }, [activeTheme]);
+
+  const handleResetFrecency = useCallback(() => {
+    setAvatarMenuOpen(false);
+    void resetFrecency().catch(() => {
+      // Ignore outside native Tauri shell.
+    });
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const handleAcceptGhostCompletion = useCallback(() => {
@@ -245,6 +320,20 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   let flyoutNode = null;
   if (detachedView !== null) {
     flyoutNode = <DetachedView spec={detachedView} />;
+  } else if (avatarMenuOpen) {
+    flyoutNode = (
+      <AvatarMenu
+        displayMode={displayMode}
+        theme={activeTheme}
+        onToggleDisplayMode={handleToggleDisplayMode}
+        onToggleTheme={handleToggleTheme}
+        onResetFrecency={handleResetFrecency}
+        onHideBar={() => {
+          setAvatarMenuOpen(false);
+          requestHide('esc');
+        }}
+      />
+    );
   } else if (flyoutOpen && selectedItem && selectedItem.actions.length > 0) {
     flyoutNode = (
       <ActionFlyout
@@ -274,7 +363,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
 
   return (
     <BarShell
-      leftSlot={<SearchIcon loading={loading} />}
+      leftSlot={<SearchIcon loading={loading} active={query.trim().length > 0} />}
       backdropImageUrl={backdropUrl}
       {...(motionClassName !== undefined ? { motionClassName } : {})}
       onHideBar={requestHide}
@@ -284,6 +373,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
         <Avatar
           src={avatarSrc ?? null}
           src2x={avatarSrc2x ?? null}
+          onOpenMenu={handleToggleAvatarMenu}
           {...(displayName !== undefined ? { displayName } : {})}
         />
       }

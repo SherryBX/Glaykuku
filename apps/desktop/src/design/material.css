@@ -24,7 +24,7 @@
 
 .gk-material-snapshot {
   position: absolute;
-  inset: 0;
+  inset: var(--gk-snapshot-bleed);
   background-image: var(--gk-snapshot-image, none);
   background-size: cover;
   background-position: center;

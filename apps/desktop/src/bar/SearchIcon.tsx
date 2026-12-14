@@ -2,13 +2,14 @@ import styles from './SearchIcon.module.css';
 
 export interface SearchIconProps {
   loading?: boolean;
+  active?: boolean;
 }
 
 /**
  * 19px Segoe Fluent–inspired search icon (1.85 stroke, round caps).
  * Swaps to a subtle 16px accent progress ring while slow providers are loading.
  */
-export function SearchIcon({ loading = false }: SearchIconProps) {
+export function SearchIcon({ loading = false, active = false }: SearchIconProps) {
   if (loading) {
     return (
       <span className={styles.spinnerWrap} data-testid="gk-search-loading" aria-hidden="true">
@@ -29,12 +30,12 @@ export function SearchIcon({ loading = false }: SearchIconProps) {
 
   return (
     <svg
-      className={styles.icon}
+      className={[styles.icon, active ? styles.iconActive : undefined].filter(Boolean).join(' ')}
       data-testid="gk-search-icon"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.85"
+      strokeWidth="1.65"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

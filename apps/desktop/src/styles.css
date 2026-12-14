@@ -46,6 +46,28 @@ body,
   color: var(--gk-text-placeholder);
 }
 
+.gk-search-input::selection {
+  background: var(--gk-selection-bg);
+}
+
+.gk-scrollable::-webkit-scrollbar {
+  width: var(--gk-scrollbar-size);
+  height: var(--gk-scrollbar-size);
+}
+
+.gk-scrollable::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gk-scrollable::-webkit-scrollbar-thumb {
+  background: var(--gk-scrollbar-thumb);
+  border-radius: var(--gk-scrollbar-radius);
+}
+
+.gk-scrollable::-webkit-scrollbar-thumb:hover {
+  background: var(--gk-scrollbar-thumb-hover);
+}
+
 .gk-settings-root {
   padding: var(--gk-bar-pad-left);
   color: var(--gk-text-primary);

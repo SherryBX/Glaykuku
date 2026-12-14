@@ -34,6 +34,7 @@ export function Avatar({ src, src2x, displayName, onOpenMenu }: AvatarProps) {
 
   const showImage = Boolean(src) && !imageFailed;
   const label = t('bar.avatarLabel');
+  const hasDisplayName = Boolean(displayName?.trim());
   const initial = extractAvatarInitial(displayName);
   const srcSet = src && src2x ? `${src} 1x, ${src2x} 2x` : undefined;
 
@@ -67,7 +68,27 @@ export function Avatar({ src, src2x, displayName, onOpenMenu }: AvatarProps) {
         />
       ) : (
         <span className={styles.avatarFallback} data-testid="gk-avatar-fallback" aria-hidden="true">
-          {initial}
+          {hasDisplayName ? (
+            initial
+          ) : (
+            <svg
+              className={styles.avatarEmblem}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="6.5" opacity="0.45" />
+              <path
+                d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+          )}
         </span>
       )}
     </button>

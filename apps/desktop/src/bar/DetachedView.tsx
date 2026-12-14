@@ -34,7 +34,7 @@ export function DetachedView({ spec, renderContent }: DetachedViewProps) {
         <span className={styles.escHint}>{t('bar.detachedEscHint')}</span>
       </header>
       <div
-        className={styles.body}
+        className={`${styles.body ?? ''} gk-scrollable`.trim()}
         // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         data-testid="gk-detached-content"

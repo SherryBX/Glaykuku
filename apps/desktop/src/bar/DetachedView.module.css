@@ -21,7 +21,9 @@
   isolation: isolate;
   box-sizing: border-box;
   background: var(--gk-surface-flyout);
-  box-shadow: var(--gk-shadow);
+  backdrop-filter: var(--gk-flyout-backdrop);
+  -webkit-backdrop-filter: var(--gk-flyout-backdrop);
+  box-shadow: var(--gk-flyout-shadow), var(--gk-inner-highlight);
   will-change: transform, opacity;
   animation: gk-detached-enter var(--gk-duration-detached) var(--gk-ease-out) both;
 }
@@ -48,7 +50,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: var(--gk-chip-pad-x);
+  padding-bottom: var(--gk-chip-pad-right);
+  margin-bottom: var(--gk-chip-pad-right);
+  border-bottom: 1px solid var(--gk-divider);
 }
 
 .title {
@@ -60,8 +64,13 @@
 
 .escHint {
   font-family: var(--gk-font-small);
-  font-size: var(--gk-font-size-chip-sub);
+  font-size: var(--gk-font-size-shortcut);
   color: var(--gk-text-chip-sub);
+  background: var(--gk-kbd-bg);
+  border: 1px solid var(--gk-kbd-border);
+  box-shadow: var(--gk-kbd-shadow);
+  border-radius: var(--gk-control-radius);
+  padding: var(--gk-shortcut-pad-y) var(--gk-shortcut-pad-x);
 }
 
 .body {
@@ -72,6 +81,7 @@
   border-radius: var(--gk-panel-row-radius);
   padding: var(--gk-detached-pad);
   background: var(--gk-surface-chip);
+  box-shadow: inset 0 0 0 1px var(--gk-chip-border);
   color: var(--gk-text-chip-title);
   font-family: var(--gk-font-text);
   font-size: var(--gk-font-size-chip-title);

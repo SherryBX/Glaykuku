@@ -90,7 +90,7 @@ export function InlineChip({
           onClick={onExecutePrimary}
           tabIndex={-1}
         >
-          <ResultIcon icon={selected.icon} className={styles.icon ?? ''} />
+          <ResultIcon icon={selected.icon} size="chip" />
           <span className={styles.textGroup}>
             <span className={styles.title} data-testid="gk-inline-chip-title">
               {selected.title}
@@ -104,6 +104,9 @@ export function InlineChip({
             data-testid="gk-inline-chip-counter"
           >
             {selectedIndex + 1}/{results.length}
+          </span>
+          <span className={styles.returnPill} aria-hidden="true">
+            ↵
           </span>
         </button>
         <span className={styles.srOnly} aria-live="polite" data-testid="gk-inline-live">

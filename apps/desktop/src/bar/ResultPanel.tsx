@@ -34,7 +34,7 @@ export function ResultPanel({
     <div className={styles.panel} data-testid="gk-result-panel">
       <ul
         id="gk-result-listbox"
-        className={styles.list}
+        className={`${styles.list ?? ''} gk-scrollable`.trim()}
         role="listbox"
         aria-label={t('bar.resultsListLabel')}
       >
@@ -43,6 +43,7 @@ export function ResultPanel({
           const rowCls = [styles.row, isSelected ? styles.rowSelected : undefined]
             .filter(Boolean)
             .join(' ');
+          const primaryLabel = item.actions[0]?.title;
           return (
             <li
               key={item.id}
@@ -59,15 +60,37 @@ export function ResultPanel({
                 onExecuteIndex(idx);
               }}
             >
-              <ResultIcon icon={item.icon} className={styles.icon ?? ''} />
+              <ResultIcon icon={item.icon} size="panel" />
               <div className={styles.meta}>
                 <span className={styles.title}>{item.title}</span>
                 {item.subtitle ? <span className={styles.subtitle}>{item.subtitle}</span> : null}
               </div>
+              <span className={styles.rowHint} aria-hidden="true">
+                {primaryLabel ? <span>{primaryLabel}</span> : null}
+                <span>↵</span>
+              </span>
             </li>
           );
         })}
       </ul>
+      <div className={styles.footer} aria-hidden="true">
+        <span className={styles.footerGroup}>
+          <span className={styles.footerItem}>
+            <kbd className={styles.kbd}>↑↓</kbd>
+            <span>{t('bar.footerNavigate')}</span>
+          </span>
+          <span className={styles.footerItem}>
+            <kbd className={styles.kbd}>↵</kbd>
+            <span>{t('bar.footerOpen')}</span>
+          </span>
+        </span>
+        <span className={styles.footerGroup}>
+          <span className={styles.footerItem}>
+            <kbd className={styles.kbd}>Ctrl+K</kbd>
+            <span>{t('bar.footerActions')}</span>
+          </span>
+        </span>
+      </div>
     </div>
   );
 }

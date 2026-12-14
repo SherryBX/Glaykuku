@@ -1,0 +1,48 @@
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--gk-tile-mono-border);
+  background: var(--gk-tile-mono-bg);
+  color: var(--gk-tile-mono-fg);
+}
+
+.sizeChip {
+  width: var(--gk-chip-tile-size);
+  height: var(--gk-chip-tile-size);
+  border-radius: var(--gk-chip-tile-radius);
+}
+
+.sizePanel {
+  width: var(--gk-panel-tile-size);
+  height: var(--gk-panel-tile-size);
+  border-radius: var(--gk-panel-tile-radius);
+}
+
+.glyphChip {
+  width: var(--gk-chip-tile-icon);
+  height: var(--gk-chip-tile-icon);
+  display: block;
+}
+
+.glyphPanel {
+  width: var(--gk-panel-tile-icon);
+  height: var(--gk-panel-tile-icon);
+  display: block;
+}
+
+.img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+.toneDanger {
+  background: var(--gk-danger-surface);
+  border-color: var(--gk-danger-border);
+  color: var(--gk-danger);
+}
