@@ -19,7 +19,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   const backdropUrl = useBarStore((state) => state.backdropUrl);
 
   useSystemAppearance();
-  useBarLifecycle(inputRef);
+  const { motionClassName, requestHide } = useBarLifecycle(inputRef);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -36,6 +36,8 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
     <BarShell
       leftSlot={<SearchIcon />}
       backdropImageUrl={backdropUrl}
+      {...(motionClassName !== undefined ? { motionClassName } : {})}
+      onHideBar={requestHide}
       rightSlot={
         <Avatar
           src={avatarSrc ?? null}
@@ -44,7 +46,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
         />
       }
     >
-      <SearchInput inputRef={inputRef} />
+      <SearchInput inputRef={inputRef} onHideBar={requestHide} />
     </BarShell>
   );
 }

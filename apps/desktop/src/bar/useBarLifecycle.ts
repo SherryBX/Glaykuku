@@ -1,11 +1,23 @@
-import { useEffect, type RefObject } from 'react';
-import { events } from '../ipc/client';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  motionPhaseToClassName,
+  scheduleAnimatedHide,
+  type AnimatedHideHandle,
+  type BarMotionPhase,
+} from '../design/motion';
+import { events, hideBar, type HideReason } from '../ipc/client';
 import { useBarStore } from '../state/barStore';
 import { measureAndReportFocusLatency } from './perf';
 
 export interface BarLifecycleCallbacks {
   onShown?: (monitorScale: number) => void;
   onHidden?: () => void;
+}
+
+export interface BarLifecycleControls {
+  motionPhase: BarMotionPhase;
+  motionClassName: string | undefined;
+  requestHide: (reason: HideReason) => void;
 }
 
 function isTauriRuntime(): boolean {
@@ -31,10 +43,37 @@ export function focusSearchInput(inputRef: RefObject<HTMLInputElement | null>): 
 export function useBarLifecycle(
   inputRef: RefObject<HTMLInputElement | null>,
   callbacks: BarLifecycleCallbacks = {},
-): void {
+): BarLifecycleControls {
   const setVisible = useBarStore((state) => state.setVisible);
   const setBackdrop = useBarStore((state) => state.setBackdrop);
   const reset = useBarStore((state) => state.reset);
+  const [motionPhase, setMotionPhase] = useState<BarMotionPhase>('idle');
+  const pendingHideRef = useRef<AnimatedHideHandle | null>(null);
+
+  const cancelPendingHide = useCallback(() => {
+    pendingHideRef.current?.cancel();
+    pendingHideRef.current = null;
+  }, []);
+
+  const requestHide = useCallback((reason: HideReason) => {
+    if (pendingHideRef.current !== null) {
+      return;
+    }
+    const barEl =
+      typeof document !== 'undefined'
+        ? document.querySelector<HTMLElement>('[data-gk-bar="true"]')
+        : null;
+    setMotionPhase('exiting');
+    pendingHideRef.current = scheduleAnimatedHide({
+      element: barEl,
+      onComplete: () => {
+        pendingHideRef.current = null;
+        void hideBar(reason).catch(() => {
+          // Non-Tauri environment fallback.
+        });
+      },
+    });
+  }, []);
 
   useEffect(() => {
     if (!isTauriRuntime()) {
@@ -52,9 +91,11 @@ export function useBarLifecycle(
             return;
           }
           const shownAt = performance.now();
+          cancelPendingHide();
           document.documentElement.dataset['backdrop'] = event.payload.backdropKind;
           setBackdrop(event.payload.backdropKind, event.payload.backdropUrl);
           setVisible(true);
+          setMotionPhase('entering');
           focusSearchInput(inputRef);
           measureAndReportFocusLatency(shownAt);
           callbacks.onShown?.(event.payload.monitorScale ?? 1);
@@ -63,6 +104,8 @@ export function useBarLifecycle(
           if (signal.aborted) {
             return;
           }
+          cancelPendingHide();
+          setMotionPhase('idle');
           setVisible(false);
           reset();
           callbacks.onHidden?.();
@@ -81,10 +124,17 @@ export function useBarLifecycle(
     });
 
     return () => {
+      cancelPendingHide();
       controller.abort();
       for (const unlisten of unlisteners) {
         unlisten();
       }
     };
-  }, [callbacks, inputRef, reset, setBackdrop, setVisible]);
+  }, [callbacks, cancelPendingHide, inputRef, reset, setBackdrop, setVisible]);
+
+  return {
+    motionPhase,
+    motionClassName: motionPhaseToClassName(motionPhase),
+    requestHide,
+  };
 }

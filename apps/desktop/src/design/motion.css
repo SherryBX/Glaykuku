@@ -1,0 +1,51 @@
+/*
+ * GPU-composited show/hide transitions for the Glaykuku command bar.
+ * Strictly animates `opacity` and `transform` only — zero layout or paint properties.
+ * All durations, easings, scales, and offsets come from design/tokens.css.
+ */
+
+@keyframes gk-bar-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--gk-show-translate-y), 0) scale(var(--gk-show-scale-from));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes gk-bar-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(var(--gk-hide-scale-to));
+  }
+}
+
+.gk-motion-enter {
+  will-change: transform, opacity;
+  animation: gk-bar-enter var(--gk-duration-show) var(--gk-ease-out) both;
+}
+
+.gk-motion-exit {
+  will-change: transform, opacity;
+  animation: gk-bar-exit var(--gk-duration-hide) var(--gk-ease-in) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gk-motion-enter,
+  .gk-motion-exit {
+    will-change: auto;
+    animation: none;
+  }
+}
+
+[data-reduced-motion='true'] .gk-motion-enter,
+[data-reduced-motion='true'] .gk-motion-exit {
+  will-change: auto;
+  animation: none;
+}
