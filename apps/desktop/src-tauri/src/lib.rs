@@ -113,6 +113,9 @@ pub fn try_run() -> anyhow::Result<()> {
     }
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            handle_secondary_instance_args(app, &argv);
+        }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(AppState::new())
         .on_window_event(|window, event| {
@@ -164,6 +167,35 @@ pub fn shutdown(app: &tauri::AppHandle) {
     state.hotkey.unregister_all(app);
     tray::remove_tray(app);
     tracing::info!("Glaykuku shutdown cleanup completed");
+}
+
+fn handle_secondary_instance_args(app: &tauri::AppHandle, argv: &[String]) {
+    let intent = gk_core::launch::parse_launch_intent(argv);
+    let state = app.state::<AppState>();
+    match intent {
+        gk_core::launch::LaunchIntent::ShowBar => {
+            if let Err(err) = state.bar.show(app) {
+                tracing::warn!(%err, "failed to show bar from secondary instance");
+            }
+        }
+        gk_core::launch::LaunchIntent::OpenSettings => {
+            tracing::info!(
+                "settings requested via secondary instance --settings (scheduled for M08)"
+            );
+        }
+        gk_core::launch::LaunchIntent::SilentAutostart => {
+            tracing::debug!("ignoring secondary instance launched with --autostart");
+        }
+        gk_core::launch::LaunchIntent::DeepLink(link) => {
+            tracing::info!(
+                host = %link.host,
+                path = %link.path,
+                has_query = link.query.is_some(),
+                "received glaykuku:// deep link in primary instance"
+            );
+            let _ = state.bar.show(app);
+        }
+    }
 }
 
 #[cfg(test)]

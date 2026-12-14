@@ -32,6 +32,7 @@ specta.workspace = true
 specta-typescript.workspace = true
 tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-global-shortcut.workspace = true
+tauri-plugin-single-instance.workspace = true
 tauri-specta.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
