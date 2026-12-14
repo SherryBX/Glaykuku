@@ -1,4 +1,6 @@
-//! Search provider traits and built-in provider implementations.
+//! Search provider traits, registry, and built-in provider implementations.
+
+pub mod registry;
 
 /// Returns the default provider namespace prefix.
 #[must_use]

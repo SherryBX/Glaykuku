@@ -7,6 +7,8 @@ authors.workspace = true
 description = "Search providers and provider registry abstractions for Glaykuku"
 
 [dependencies]
+async-trait.workspace = true
 gk-core.workspace = true
 tokio.workspace = true
+tokio-util.workspace = true
 tracing.workspace = true

@@ -1372,11 +1372,14 @@ dependencies = [
 name = "gk-core"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "criterion",
  "serde",
  "serde_json",
  "specta",
  "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -1387,8 +1390,10 @@ version = "0.1.0"
 name = "gk-providers"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
  "gk-core",
  "tokio",
+ "tokio-util",
  "tracing",
 ]
 
