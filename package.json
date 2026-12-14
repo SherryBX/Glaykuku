@@ -1,0 +1,19 @@
+{
+  "name": "glaykuku",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Glaykuku — A lightweight, Windows-native 12px floating launcher bar",
+  "license": "MIT",
+  "packageManager": "pnpm@11.7.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @glaykuku/desktop dev",
+    "build": "pnpm --filter @glaykuku/desktop build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  }
+}

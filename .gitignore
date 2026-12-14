@@ -1,0 +1,45 @@
+# Plan pack (external SSOT living alongside repo)
+/Glaykuku-Plan/
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+out/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Rust / Cargo / Tauri
+/target/
+**/target/
+Cargo.rs.bk
+*.pdb
+apps/desktop/src-tauri/gen/
+
+# Testing / Playwright
+test-results/
+playwright-report/
+playwright/.cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*.tmp
+.env
+.env.local
+.env.*.local
