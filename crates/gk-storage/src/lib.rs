@@ -1,5 +1,7 @@
 //! Local-first configuration and SQLite storage primitives.
 
+pub mod frecency;
+
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};

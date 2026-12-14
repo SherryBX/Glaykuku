@@ -2,12 +2,14 @@
 
 pub mod blur;
 pub mod engine;
+pub mod frecency;
 pub mod geometry;
 pub mod launch;
 pub mod matching;
 pub mod merge;
 pub mod pinyin;
 pub mod provider;
+pub mod ranking;
 pub mod types;
 
 use serde::{Deserialize, Serialize};
