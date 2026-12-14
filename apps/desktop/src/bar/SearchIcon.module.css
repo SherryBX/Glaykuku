@@ -1,6 +1,6 @@
 .icon {
   position: relative;
-  z-index: 4;
+  z-index: 5;
   width: var(--gk-icon-search);
   height: var(--gk-icon-search);
   flex-shrink: 0;
@@ -11,7 +11,7 @@
 
 .spinnerWrap {
   position: relative;
-  z-index: 4;
+  z-index: 5;
   width: var(--gk-icon-search);
   height: var(--gk-icon-search);
   flex-shrink: 0;

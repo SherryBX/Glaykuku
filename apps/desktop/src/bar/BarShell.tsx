@@ -67,6 +67,7 @@ export function BarShell({
       <div className={styles.anchor}>
         <section className={barClassNames} style={barStyle} data-gk-bar="true" data-testid="gk-bar">
           <span className="gk-material-snapshot" aria-hidden="true" />
+          <span className="gk-material-tint" aria-hidden="true" />
           <span className="gk-material-sheen" aria-hidden="true" />
           {leftSlot}
           <div className={styles.inputSlot}>{children}</div>
