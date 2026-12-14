@@ -101,7 +101,7 @@ pub fn workspace_banner() -> String {
 /// # Errors
 /// Returns an error if the Tauri runtime fails to initialize or exit cleanly.
 pub fn try_run() -> anyhow::Result<()> {
-    let _log_guard = logging::init_logging()?;
+    let log_guard = logging::init_logging()?;
     let banner = workspace_banner();
     tracing::info!(%banner, "starting Glaykuku desktop shell");
 
@@ -117,13 +117,16 @@ pub fn try_run() -> anyhow::Result<()> {
         }
     }
 
-    tauri::Builder::default()
+    let app_state = AppState::new();
+    app_state.set_log_guard(log_guard);
+
+    let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_secondary_instance_args(app, &argv);
         }))
         .plugin(autostart::plugin())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .manage(AppState::new())
+        .manage(app_state)
         .on_window_event(|window, event| {
             if window.label() == "bar" {
                 if let tauri::WindowEvent::Focused(focused) = event {
@@ -192,8 +195,16 @@ pub fn try_run() -> anyhow::Result<()> {
             // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .context("error while running tauri application")
+        .build(tauri::generate_context!())
+        .context("error while building tauri application")?;
+
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::Exit = event {
+            shutdown(app_handle);
+        }
+    });
+
+    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -204,15 +215,20 @@ pub fn run() {
     }
 }
 
-/// Performs centralized resource cleanup prior to process exit.
+/// Performs centralized, idempotent resource cleanup prior to process exit:
+/// stops session watchers, hides bar, unregisters hotkeys, removes tray, runs DB hooks, flushes logs.
 pub fn shutdown(app: &tauri::AppHandle) {
     let state = app.state::<AppState>();
+    if !state.begin_shutdown() {
+        return;
+    }
+    tracing::info!("beginning Glaykuku shutdown cleanup");
     #[cfg(windows)]
     state.stop_session_watcher();
     let _ = state.bar.hide(app, window::bar::HideReason::Shutdown);
     state.hotkey.unregister_all(app);
     tray::remove_tray(app);
-    tracing::info!("Glaykuku shutdown cleanup completed");
+    state.drain_shutdown_hooks_and_flush_logs();
 }
 
 fn handle_secondary_instance_args(app: &tauri::AppHandle, argv: &[String]) {
