@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'Glaykuku-Plan/**',
       'packages/ipc-types/src/bindings.ts',
+      'e2e/**',
       'eslint.config.js',
       'scripts/**',
     ],

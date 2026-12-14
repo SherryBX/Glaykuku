@@ -71,6 +71,17 @@ pub fn gk_dump_metrics(state: State<'_, AppState>) -> MetricsSnapshot {
     state.metrics.snapshot(state.bar.focus_stats())
 }
 
+/// Test-only command compiled exclusively with `--features e2e` to trigger bar toggle from WebDriver.
+///
+/// # Errors
+/// Returns [`AppError`] if toggling the bar window fails.
+#[cfg(feature = "e2e")]
+#[tauri::command]
+pub fn __test_toggle(app: AppHandle, state: State<'_, AppState>) -> Result<bool, AppError> {
+    state.bar.toggle(&app)?;
+    Ok(state.bar.state() == crate::window::bar::BarState::Visible)
+}
+
 /// Records an uncaught frontend error into the backend structured log.
 ///
 /// Callers must never pass raw user search queries or clipboard contents.

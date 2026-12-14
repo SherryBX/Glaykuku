@@ -21,15 +21,28 @@ use crate::app_state::AppState;
 /// Builds the single-source-of-truth `tauri-specta` registry for commands and events.
 #[must_use]
 pub fn ipc_builder() -> Builder<tauri::Wry> {
+    #[cfg(feature = "e2e")]
+    let commands = collect_commands![
+        commands::ping,
+        commands::hide_bar,
+        commands::bar_ready,
+        commands::report_bar_focused,
+        commands::gk_dump_metrics,
+        commands::log_frontend_error,
+        commands::__test_toggle,
+    ];
+    #[cfg(not(feature = "e2e"))]
+    let commands = collect_commands![
+        commands::ping,
+        commands::hide_bar,
+        commands::bar_ready,
+        commands::report_bar_focused,
+        commands::gk_dump_metrics,
+        commands::log_frontend_error,
+    ];
+
     Builder::<tauri::Wry>::new()
-        .commands(collect_commands![
-            commands::ping,
-            commands::hide_bar,
-            commands::bar_ready,
-            commands::report_bar_focused,
-            commands::gk_dump_metrics,
-            commands::log_frontend_error,
-        ])
+        .commands(commands)
         .events(collect_events![commands::BarShown, commands::BarHidden])
 }
 

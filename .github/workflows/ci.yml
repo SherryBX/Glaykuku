@@ -62,8 +62,14 @@ jobs:
       - name: Rust clippy check
         run: cargo clippy --workspace --all-targets -- -D warnings
 
+      - name: Rust e2e feature clippy check
+        run: cargo clippy -p glaykuku-desktop --all-targets --features e2e -- -D warnings
+
       - name: Rust workspace tests
         run: cargo test --workspace
+
+      - name: Shell E2E tests (Playwright / Edge WebView engine)
+        run: pnpm test:e2e
 
       - name: Verify generated IPC bindings are up to date
         run: |
