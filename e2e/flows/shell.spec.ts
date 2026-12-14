@@ -108,8 +108,13 @@ test.describe('M01 Bar Shell lifecycle E2E flow', () => {
     );
     expect(hidesAfterFirstEsc).toBe(0);
 
-    // 4. Second Escape hides bar with reason "esc"
+    // 4. Second Escape hides bar with reason "esc" (after 90ms exit animation / 150ms fallback)
     await input.press('Escape');
+    await page.waitForFunction(
+      () => (window.__gkMock?.invokes.filter((entry) => entry.cmd === 'hide_bar').length ?? 0) >= 1,
+      null,
+      { timeout: 1_000 },
+    );
     const hideReasons = await page.evaluate(() =>
       (window.__gkMock?.invokes ?? [])
         .filter((entry) => entry.cmd === 'hide_bar')
@@ -130,6 +135,11 @@ test.describe('M01 Bar Shell lifecycle E2E flow', () => {
 
     // 6. Clicking transparent outer margin (top-left corner 4,4) triggers hide_bar("blur")
     await page.mouse.click(4, 4);
+    await page.waitForFunction(
+      () => (window.__gkMock?.invokes.filter((entry) => entry.cmd === 'hide_bar').length ?? 0) >= 2,
+      null,
+      { timeout: 1_000 },
+    );
     const allHideReasons = await page.evaluate(() =>
       (window.__gkMock?.invokes ?? [])
         .filter((entry) => entry.cmd === 'hide_bar')

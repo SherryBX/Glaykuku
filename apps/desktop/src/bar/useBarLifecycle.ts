@@ -49,6 +49,8 @@ export function useBarLifecycle(
   const reset = useBarStore((state) => state.reset);
   const [motionPhase, setMotionPhase] = useState<BarMotionPhase>('idle');
   const pendingHideRef = useRef<AnimatedHideHandle | null>(null);
+  const callbacksRef = useRef(callbacks);
+  callbacksRef.current = callbacks;
 
   const cancelPendingHide = useCallback(() => {
     pendingHideRef.current?.cancel();
@@ -98,7 +100,7 @@ export function useBarLifecycle(
           setMotionPhase('entering');
           focusSearchInput(inputRef);
           measureAndReportFocusLatency(shownAt);
-          callbacks.onShown?.(event.payload.monitorScale ?? 1);
+          callbacksRef.current.onShown?.(event.payload.monitorScale ?? 1);
         }),
         events.barHidden.listen(() => {
           if (signal.aborted) {
@@ -108,7 +110,7 @@ export function useBarLifecycle(
           setMotionPhase('idle');
           setVisible(false);
           reset();
-          callbacks.onHidden?.();
+          callbacksRef.current.onHidden?.();
         }),
       ]);
       if (signal.aborted) {
@@ -130,7 +132,7 @@ export function useBarLifecycle(
         unlisten();
       }
     };
-  }, [callbacks, cancelPendingHide, inputRef, reset, setBackdrop, setVisible]);
+  }, [cancelPendingHide, inputRef, reset, setBackdrop, setVisible]);
 
   return {
     motionPhase,
