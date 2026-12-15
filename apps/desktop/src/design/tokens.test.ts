@@ -32,10 +32,10 @@ describe('design/tokens.css specification invariants', () => {
 
   it('locks typography, motion, theme, solid fallback, and high-contrast blocks', () => {
     expect(extractToken(tokensCss, '--gk-font-size-input')).toBe('16.5px');
-    expect(extractToken(tokensCss, '--gk-duration-show')).toBe('170ms');
-    expect(extractToken(tokensCss, '--gk-duration-hide')).toBe('95ms');
-    expect(extractToken(tokensCss, '--gk-duration-chip')).toBe('150ms');
-    expect(extractToken(tokensCss, '--gk-duration-flyout')).toBe('180ms');
+    expect(extractToken(tokensCss, '--gk-duration-show')).toBe('130ms');
+    expect(extractToken(tokensCss, '--gk-duration-hide')).toBe('70ms');
+    expect(extractToken(tokensCss, '--gk-duration-chip')).toBe('115ms');
+    expect(extractToken(tokensCss, '--gk-duration-flyout')).toBe('135ms');
     expect(tokensCss).toContain("[data-theme='light']");
     expect(tokensCss).toContain("[data-backdrop='solid']");
     expect(tokensCss).toContain('@media (forced-colors: active)');

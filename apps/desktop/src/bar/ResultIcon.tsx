@@ -222,6 +222,7 @@ export const ResultIcon = memo(function ResultIcon({
           src={iconUrl}
           alt=""
           aria-hidden="true"
+          decoding="async"
           draggable={false}
           onError={() => {
             setImgFailed(true);

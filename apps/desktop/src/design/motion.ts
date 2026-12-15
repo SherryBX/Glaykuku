@@ -1,11 +1,11 @@
 export type BarMotionPhase = 'idle' | 'entering' | 'exiting';
 
 /** Show animation duration in ms (matches --gk-duration-show). */
-export const SHOW_ANIMATION_MS = 140;
+export const SHOW_ANIMATION_MS = 130;
 /** Hide animation duration in ms (matches --gk-duration-hide). */
-export const HIDE_ANIMATION_MS = 90;
+export const HIDE_ANIMATION_MS = 70;
 /** Hard fallback timeout before notifying backend hide even if animationend never fires. */
-export const HIDE_FALLBACK_TIMEOUT_MS = 150;
+export const HIDE_FALLBACK_TIMEOUT_MS = 110;
 
 /**
  * Resolves whether motion should be disabled based on Windows SPI_GETCLIENTAREAANIMATION

@@ -81,6 +81,7 @@
   inset: 0;
   border-radius: var(--gk-bar-radius);
   background: var(--gk-tint);
+  box-shadow: var(--gk-inner-highlight);
   pointer-events: none;
   z-index: 1;
 }
@@ -90,6 +91,7 @@
   inset: 0;
   border-radius: var(--gk-flyout-radius);
   background: var(--gk-flyout-tint);
+  box-shadow: var(--gk-inner-highlight);
   pointer-events: none;
   z-index: 1;
 }
