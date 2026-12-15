@@ -123,12 +123,21 @@ pub async fn query(
     let routed = state.providers.route_query(&text, seq, None);
     let ctx = SearchContext::default();
     let app_handle = app.clone();
+    #[cfg(windows)]
+    let icon_cache = std::sync::Arc::clone(&state.icon_cache);
     let _handle = state.query_engine.dispatch(
         routed.query,
         routed.providers,
         routed.trigger_hint,
         ctx,
-        move |batch| {
+        move |mut batch| {
+            #[cfg(windows)]
+            for item in &mut batch.items {
+                if let Some(gk_core::types::IconRef::File { path }) = &item.icon {
+                    let url = icon_cache.register_path(path);
+                    item.icon = Some(gk_core::types::IconRef::Url { url });
+                }
+            }
             let payload = QueryResults::from(batch);
             if let Err(err) = payload.emit(&app_handle) {
                 tracing::debug!(%err, "failed to emit query-results event");
@@ -214,6 +223,15 @@ pub fn reset_frecency(state: State<'_, AppState>) -> Result<(), AppError> {
         .frecency
         .reset_learning()
         .map_err(|err| AppError::internal(format!("failed to reset frecency: {err}")))
+}
+
+/// Triggers an immediate background refresh of installed Windows applications.
+#[tauri::command]
+pub async fn refresh_index(state: State<'_, AppState>) -> Result<(), AppError> {
+    if let Some(apps) = &state.apps_provider {
+        apps.refresh_index().await;
+    }
+    Ok(())
 }
 
 /// Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.

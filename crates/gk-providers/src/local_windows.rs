@@ -8,7 +8,7 @@
 //!   Downloads, and Pictures so real local files and folders are searchable instantly.
 //! - [`WebQuickProvider`]: direct URL/domain opener and `? <query>` web search trigger.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -60,10 +60,21 @@ pub fn copy_text_to_clipboard(text: &str) {
     }
 }
 
-/// Launches a file, shortcut, executable, or URI (`ms-settings:`, `https://`) via Windows shell.
+/// Launches a file, shortcut, executable, `shell:AppsFolder\` AUMID, or URI via Windows shell.
 pub fn shell_open_target(target: &str) -> Result<(), ProviderError> {
     #[cfg(windows)]
     {
+        if target.starts_with("shell:") {
+            let mut cmd = Command::new("explorer.exe");
+            cmd.arg(target)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            cmd.spawn().map_err(|err| {
+                ProviderError::ExecutionFailed(format!("failed to launch '{target}': {err}"))
+            })?;
+            return Ok(());
+        }
         let mut cmd = Command::new("cmd");
         cmd.creation_flags(CREATE_NO_WINDOW)
             .args(["/C", "start", "", target])
@@ -132,6 +143,33 @@ fn reveal_in_explorer(path: &str) -> Result<(), ProviderError> {
 // 1. Real Installed Windows Applications Provider
 // ============================================================================
 
+/// Platform-discovered application record injected from OS-native catalog scanners
+/// (e.g. Win32 `FOLDERID_AppsFolder`, Registry `App Paths`, and `Uninstall` entries).
+#[derive(Debug, Clone)]
+pub struct DiscoveredApp {
+    pub title: String,
+    pub subtitle: String,
+    pub launch_target: String,
+    pub reveal_path: Option<String>,
+    pub icon_path: Option<String>,
+    pub aliases: Vec<String>,
+    pub keywords: Vec<String>,
+    pub priority: f32,
+    pub can_elevate: bool,
+}
+
+/// Platform-agnostic hook supplying OS-specific application catalogs to [`WindowsAppsProvider`].
+pub trait AppCatalogScanner: Send + Sync {
+    /// Enumerates additional installed applications (UWP/MSIX, Registry App Paths, Uninstall, etc.).
+    fn scan_extra_apps(&self) -> Vec<DiscoveredApp>;
+
+    /// Optionally resolves the underlying executable target path of a `.lnk` shortcut for better
+    /// keyword matching (e.g. `cloudmusic.exe` -> `网易云音乐`) and icon extraction.
+    fn resolve_shortcut_target(&self, _lnk_path: &Path) -> Option<String> {
+        None
+    }
+}
+
 #[derive(Debug, Clone)]
 struct AppEntry {
     key: String,
@@ -139,14 +177,18 @@ struct AppEntry {
     subtitle: String,
     launch_target: String,
     reveal_path: Option<String>,
+    icon_path: Option<String>,
     icon_name: &'static str,
     can_elevate: bool,
 }
 
 /// Real installed Windows applications provider backed by [`SearchIndex`].
 pub struct WindowsAppsProvider {
-    index: RwLock<Option<Arc<SearchIndex<AppEntry>>>>,
+    index: RwLock<Arc<SearchIndex<AppEntry>>>,
     by_key: RwLock<HashMap<String, AppEntry>>,
+    full_indexed: AtomicBool,
+    indexing: AtomicBool,
+    scanner: Option<Arc<dyn AppCatalogScanner>>,
     frecency: Arc<FrecencyCache>,
     weights: RankingWeights,
 }
@@ -159,12 +201,31 @@ impl std::fmt::Debug for WindowsAppsProvider {
 }
 
 impl WindowsAppsProvider {
-    /// Creates a new real Windows applications provider.
+    /// Creates a new real Windows applications provider with fast initial built-in seed.
     #[must_use]
     pub fn new(frecency: Arc<FrecencyCache>) -> Self {
+        Self::new_with_scanner(frecency, None)
+    }
+
+    /// Creates a new real Windows applications provider wired to a platform [`AppCatalogScanner`].
+    #[must_use]
+    pub fn new_with_scanner(
+        frecency: Arc<FrecencyCache>,
+        scanner: Option<Arc<dyn AppCatalogScanner>>,
+    ) -> Self {
+        // Seed synchronously with instant built-in tools + Taskbar Pinned (<3ms) so the very first
+        // keystroke after startup never blocks or times out while full warmup runs in background.
+        let seed = Arc::new(build_seed_apps_index());
+        let mut map = HashMap::with_capacity(seed.len());
+        for doc in seed.docs() {
+            map.insert(doc.payload.key.clone(), doc.payload.clone());
+        }
         Self {
-            index: RwLock::new(None),
-            by_key: RwLock::new(HashMap::new()),
+            index: RwLock::new(seed),
+            by_key: RwLock::new(map),
+            full_indexed: AtomicBool::new(false),
+            indexing: AtomicBool::new(false),
+            scanner,
             frecency,
             weights: RankingWeights::default(),
         }
@@ -182,25 +243,36 @@ impl WindowsAppsProvider {
         *self
             .index
             .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Arc::clone(&built));
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::clone(&built);
+        self.full_indexed.store(true, Ordering::Release);
         tracing::info!(
             apps_indexed = built.len(),
-            "WindowsAppsProvider index ready"
+            "WindowsAppsProvider full index ready"
         );
         built
     }
 
-    fn ensure_indexed(&self) -> Arc<SearchIndex<AppEntry>> {
-        if let Some(existing) = self
-            .index
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-        {
-            return existing;
+    /// Forces a fresh background re-scan of all installed Windows application sources.
+    pub async fn refresh_index(&self) {
+        if self.indexing.swap(true, Ordering::AcqRel) {
+            return;
         }
-        let built = Arc::new(build_windows_apps_index());
-        self.store_index(built)
+        let scanner = self.scanner.clone();
+        let built =
+            tokio::task::spawn_blocking(move || build_windows_apps_index(scanner.as_deref())).await;
+        if let Ok(idx) = built {
+            let _ = self.store_index(Arc::new(idx));
+        }
+        self.indexing.store(false, Ordering::Release);
+    }
+
+    fn current_index(&self) -> Arc<SearchIndex<AppEntry>> {
+        Arc::clone(
+            &self
+                .index
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        )
     }
 }
 
@@ -223,17 +295,10 @@ impl Provider for WindowsAppsProvider {
     }
 
     async fn warmup(&self) {
-        if self
-            .index
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .is_some()
-        {
+        if self.full_indexed.load(Ordering::Acquire) {
             return;
         }
-        if let Ok(built) = tokio::task::spawn_blocking(build_windows_apps_index).await {
-            let _ = self.store_index(Arc::new(built));
-        }
+        self.refresh_index().await;
     }
 
     async fn search(
@@ -249,7 +314,7 @@ impl Provider for WindowsAppsProvider {
         let Some(compiled) = CompiledSearchQuery::compile(&query.text) else {
             return Ok(());
         };
-        let index = self.ensure_indexed();
+        let index = self.current_index();
         let hits = index.search(&compiled, ctx.max_results, || cancel.is_cancelled());
         if cancel.is_cancelled() {
             return Err(ProviderError::Cancelled);
@@ -306,14 +371,19 @@ impl Provider for WindowsAppsProvider {
                 }
                 actions.push(Action::new("copy_path", "复制路径").with_shortcut("Ctrl+C"));
 
+                let icon = match &app.icon_path {
+                    Some(path) => Some(IconRef::File { path: path.clone() }),
+                    None => Some(IconRef::Builtin {
+                        name: app.icon_name.to_owned(),
+                    }),
+                };
+
                 ResultItem {
                     id: item_id,
                     provider_id: self.id().to_owned(),
                     title: app.title.clone(),
                     subtitle: Some(app.subtitle.clone()),
-                    icon: Some(IconRef::Builtin {
-                        name: app.icon_name.to_owned(),
-                    }),
+                    icon,
                     score,
                     completion,
                     actions,
@@ -383,24 +453,53 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         ]);
         kw.extend(["editor".to_owned(), "ide".to_owned()]);
         "code"
-    } else if l.contains("webstorm")
-        || l.contains("intellij")
-        || l.contains("pycharm")
-        || l.contains("cursor")
+    } else if l.contains("antigravity") {
+        aliases.extend(["agy".to_owned(), "ag".to_owned()]);
+        kw.extend(["ide".to_owned(), "ai".to_owned(), "code".to_owned()]);
+        "code"
+    } else if l.contains("webstorm") {
+        aliases.extend(["ws".to_owned(), "jetbrains".to_owned()]);
+        kw.extend(["ide".to_owned(), "js".to_owned(), "ts".to_owned()]);
+        "code"
+    } else if l.contains("intellij") {
+        aliases.extend(["idea".to_owned(), "jetbrains".to_owned()]);
+        kw.extend(["ide".to_owned(), "java".to_owned()]);
+        "code"
+    } else if l.contains("pycharm") {
+        aliases.extend(["pc".to_owned(), "jetbrains".to_owned()]);
+        kw.extend(["ide".to_owned(), "python".to_owned()]);
+        "code"
+    } else if l.contains("cursor")
+        || l.contains("trae")
+        || l.contains("windsurf")
         || l.contains("android studio")
         || l.contains("clion")
         || l.contains("goland")
         || l.contains("rustrover")
+        || l.contains("rider")
         || l.contains("visual studio")
+        || l.contains("zcode")
     {
         kw.extend(["ide".to_owned(), "code".to_owned(), "dev".to_owned()]);
         "code"
     } else if l.contains("chrome") {
-        aliases.extend(["谷歌浏览器".to_owned(), "浏览器".to_owned()]);
+        aliases.extend([
+            "谷歌浏览器".to_owned(),
+            "谷歌".to_owned(),
+            "浏览器".to_owned(),
+        ]);
         kw.push("browser".to_owned());
         "globe"
     } else if l.contains("edge") {
-        aliases.extend(["msedge".to_owned(), "浏览器".to_owned()]);
+        aliases.extend([
+            "msedge".to_owned(),
+            "微软浏览器".to_owned(),
+            "浏览器".to_owned(),
+        ]);
+        kw.push("browser".to_owned());
+        "globe"
+    } else if l.contains("helium") {
+        aliases.extend(["氦浏览器".to_owned(), "浏览器".to_owned()]);
         kw.push("browser".to_owned());
         "globe"
     } else if l.contains("firefox")
@@ -408,6 +507,9 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         || l.contains("arc")
         || l.contains("浏览器")
     {
+        if l.contains("firefox") {
+            aliases.extend(["火狐".to_owned(), "ff".to_owned()]);
+        }
         kw.push("browser".to_owned());
         "globe"
     } else if l.contains("wechat") || l.contains("微信") {
@@ -418,19 +520,47 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         aliases.extend(["腾讯QQ".to_owned(), "聊天".to_owned()]);
         "message"
     } else if l.contains("feishu") || l.contains("飞书") || l.contains("lark") {
-        aliases.extend(["飞书".to_owned(), "Feishu".to_owned()]);
+        aliases.extend([
+            "飞书".to_owned(),
+            "Feishu".to_owned(),
+            "fs".to_owned(),
+            "lark".to_owned(),
+        ]);
         "message"
     } else if l.contains("dingtalk") || l.contains("钉钉") {
-        aliases.extend(["钉钉".to_owned(), "DingTalk".to_owned()]);
+        aliases.extend(["钉钉".to_owned(), "DingTalk".to_owned(), "dd".to_owned()]);
         "message"
     } else if l.contains("telegram") || l.contains("discord") || l.contains("slack") {
+        if l.contains("telegram") {
+            aliases.extend(["tg".to_owned(), "电报".to_owned()]);
+        }
+        if l.contains("discord") {
+            aliases.push("dc".to_owned());
+        }
         "message"
+    } else if l.contains("cherry studio")
+        || l.contains("grok")
+        || l.contains("workbuddy")
+        || l.contains("kiro")
+    {
+        kw.extend(["ai".to_owned(), "chat".to_owned(), "llm".to_owned()]);
+        "ai"
+    } else if l.contains("clash")
+        || l.contains("flclash")
+        || l.contains("bettbox")
+        || l.contains("v2ray")
+        || l.contains("mihomo")
+    {
+        aliases.extend(["代理".to_owned(), "vpn".to_owned(), "proxy".to_owned()]);
+        "zap"
     } else if l.contains("music")
         || l.contains("音乐")
         || l.contains("spotify")
         || l.contains("网易云")
+        || l.contains("listen1")
+        || l.contains("酷狗")
     {
-        if l.contains("网易云") || l.contains("netease") {
+        if l.contains("网易云") || l.contains("netease") || l.contains("cloudmusic") {
             aliases.extend([
                 "网易云音乐".to_owned(),
                 "wyy".to_owned(),
@@ -440,13 +570,38 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         "music"
     } else if l.contains("会议")
         || l.contains("meeting")
+        || l.contains("wemeet")
         || l.contains("zoom")
         || l.contains("obs")
         || l.contains("potplayer")
         || l.contains("vlc")
         || l.contains("哔哩")
         || l.contains("bilibili")
+        || l.contains("抖音")
+        || l.contains("douyin")
+        || l.contains("premiere")
+        || l.contains("after effects")
+        || l.contains("afterfx")
+        || l.contains("audition")
     {
+        if l.contains("抖音") || l.contains("douyin") {
+            aliases.extend(["抖音".to_owned(), "dy".to_owned(), "douyin".to_owned()]);
+        }
+        if l.contains("哔哩") || l.contains("bilibili") {
+            aliases.extend(["b站".to_owned(), "bz".to_owned(), "bilibili".to_owned()]);
+        }
+        if l.contains("腾讯会议") || l.contains("wemeet") {
+            aliases.extend(["txhy".to_owned(), "wemeet".to_owned()]);
+        }
+        if l.contains("premiere") {
+            aliases.push("pr".to_owned());
+        }
+        if l.contains("after effects") || l.contains("afterfx") {
+            aliases.push("ae".to_owned());
+        }
+        if l.contains("audition") {
+            aliases.push("au".to_owned());
+        }
         "video"
     } else if l.contains("terminal")
         || l.contains("powershell")
@@ -461,6 +616,7 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         || l.contains("lightroom")
         || l.contains("illustrator")
         || l.contains("pix")
+        || l.contains("picgo")
         || l.contains("画图")
     {
         if l.contains("photoshop") {
@@ -470,21 +626,63 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
     } else if l.contains("figma")
         || l.contains("blender")
         || l.contains("剪映")
-        || l.contains("premiere")
+        || l.contains("xmind")
     {
+        if l.contains("xmind") {
+            aliases.push("思维导图".to_owned());
+        }
         "pen-tool"
     } else if l.contains("obsidian")
         || l.contains("notion")
         || l.contains("typora")
+        || l.contains("todoist")
         || l.contains("word")
+        || l.contains("excel")
+        || l.contains("powerpoint")
         || l.contains("wps")
         || l.contains("记事本")
         || l.contains("notepad")
+        || l.contains("便笺")
     {
+        if l.contains("obsidian") {
+            aliases.extend(["ob".to_owned(), "笔记".to_owned()]);
+        }
+        if l.contains("notion") {
+            aliases.push("笔记".to_owned());
+        }
         "book"
-    } else if l.contains("docker") || l.contains("steam") || l.contains("epic") || l.contains("vm")
+    } else if l.contains("docker")
+        || l.contains("steam")
+        || l.contains("epic")
+        || l.contains("battle.net")
+        || l.contains("战网")
+        || l.contains("5e")
+        || l.contains("7-zip")
+        || l.contains("7z")
+        || l.contains("bandizip")
+        || l.contains("winrar")
+        || l.contains("网盘")
+        || l.contains("云盘")
+        || l.contains("utools")
     {
+        if l.contains("7-zip") || l.contains("7z") {
+            aliases.extend(["7z".to_owned(), "压缩".to_owned()]);
+        }
+        if l.contains("utools") {
+            aliases.push("ut".to_owned());
+        }
+        if l.contains("百度网盘") {
+            aliases.extend(["bdwp".to_owned(), "baidu".to_owned()]);
+        }
+        if l.contains("战网") || l.contains("battle.net") {
+            aliases.extend(["battlenet".to_owned(), "暴雪".to_owned()]);
+        }
         "box"
+    } else if l.contains("火绒") || l.contains("huorong") || l.contains("电脑管家") {
+        if l.contains("火绒") {
+            aliases.extend(["hr".to_owned(), "huorong".to_owned(), "杀毒".to_owned()]);
+        }
+        "activity"
     } else if l.contains("计算器") || l.contains("calc") {
         "calculator"
     } else if l.contains("截图") || l.contains("snip") || l.contains("pixpin") {
@@ -494,6 +692,9 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
     } else if l.contains("任务管理器") || l.contains("taskmgr") {
         "activity"
     } else if l.contains("资源管理器") || l.contains("explorer") || l.contains("everything") {
+        if l.contains("everything") {
+            aliases.extend(["ev".to_owned(), "文件搜索".to_owned()]);
+        }
         "folder"
     } else {
         "spark"
@@ -502,8 +703,13 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
     (icon, aliases, kw)
 }
 
-fn should_skip_shortcut(stem: &str) -> bool {
-    let l = stem.to_lowercase();
+/// Filters out uninstallers, help docs, web links, updaters, and internal helper executables.
+#[must_use]
+pub fn should_skip_app_name(name: &str) -> bool {
+    let l = name.trim().to_lowercase();
+    if l.is_empty() {
+        return true;
+    }
     l.contains("uninstall")
         || l.contains("卸载")
         || l.contains("readme")
@@ -511,8 +717,109 @@ fn should_skip_shortcut(stem: &str) -> bool {
         || l.contains("documentation")
         || l.contains("website")
         || l.contains("help")
+        || l.contains("帮助")
+        || l.contains("参考文档")
+        || l.contains("发布提示")
+        || l.contains("官方网站")
+        || l.contains("官网")
+        || l.contains("检查更新")
         || l.contains("更新日志")
+        || l.contains("release notes")
+        || l.contains("changelog")
+        || l.contains("manual")
+        || l.contains("用户手册")
+        || l.contains("使用说明")
         || l.starts_with("visit ")
+        || l.starts_with("访问 ")
+        || l.starts_with("关于 ")
+        || l.starts_with("about ")
+        || l.ends_with(" 日志")
+        || l.ends_with("日志")
+        || l.contains("driver")
+        || l.contains("redistributable")
+        || l.contains("runtime")
+        || l.contains("remove only")
+        || l.contains("sdk")
+}
+
+/// Filters out helper/updater/uninstaller `.exe` stems when scanning program folders & registry.
+#[must_use]
+pub fn should_skip_exe_stem(stem: &str) -> bool {
+    let l = stem.trim().to_lowercase();
+    l.is_empty()
+        || l.starts_with("unins")
+        || l.contains("uninstall")
+        || l.contains("updater")
+        || l.contains("update")
+        || l.contains("elevate")
+        || l.contains("crash")
+        || l.contains("helper")
+        || l.contains("setup")
+        || l.contains("install")
+        || l.contains("squirrel")
+        || l.contains("maintenancetool")
+        || l.contains("reporter")
+        || l.contains("daemon")
+        || l.contains("service")
+        || l.contains("broker")
+        || l.contains("agent")
+        || matches!(
+            l.as_str(),
+            "msiexec" | "rundll32" | "regsvr32" | "node" | "rg" | "esbuild" | "pythonw"
+        )
+}
+
+/// Cleans noisy shortcut suffixes (` - 快捷方式`, ` - Shortcut`, `(1)`, redundant long promotional tails).
+#[must_use]
+pub fn clean_app_title(raw: &str) -> String {
+    let mut s = raw.trim().to_owned();
+    for suffix in [" - 快捷方式", " - Shortcut", " (1)", "(1)", " (2)", "(2)"] {
+        if let Some(stripped) = s.strip_suffix(suffix) {
+            let trimmed = stripped.trim();
+            if !trimmed.is_empty() {
+                s = trimmed.to_owned();
+            }
+        }
+    }
+    // Trim promotional parenthetical tails like "百度网盘-双击即可运行（先用手机转存...）"
+    if let Some(idx) = s.find("（") {
+        let head = s[..idx].trim().trim_end_matches('-').trim();
+        if head.chars().count() >= 2 {
+            s = head.to_owned();
+        }
+    }
+    if let Some(idx) = s.find("-双击即可运行") {
+        let head = s[..idx].trim();
+        if head.chars().count() >= 2 {
+            s = head.to_owned();
+        }
+    }
+    s
+}
+
+/// Strips trailing version suffixes from Uninstall DisplayName (e.g. `"PicGo 2.3.1"` -> `"PicGo"`).
+#[must_use]
+pub fn strip_trailing_version(name: &str) -> String {
+    let mut parts: Vec<&str> = name.split_whitespace().collect();
+    while parts.len() >= 2 {
+        let last = parts[parts.len() - 1];
+        let is_ver = last
+            .trim_start_matches('v')
+            .trim_start_matches('V')
+            .chars()
+            .next()
+            .is_some_and(|c| c.is_ascii_digit())
+            && (last.contains('.') || last.contains('+'));
+        let is_ver_label = last == "版本"
+            || last.eq_ignore_ascii_case("64bit")
+            || last.eq_ignore_ascii_case("x64");
+        if is_ver || is_ver_label {
+            parts.pop();
+        } else {
+            break;
+        }
+    }
+    parts.join(" ")
 }
 
 fn walk_shortcuts(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>) {
@@ -534,11 +841,11 @@ fn walk_shortcuts(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>) {
                 .extension()
                 .and_then(|s| s.to_str())
                 .map(str::to_lowercase);
-            if matches!(ext.as_deref(), Some("lnk" | "url" | "appref-ms")) {
+            if matches!(ext.as_deref(), Some("lnk" | "appref-ms")) {
                 if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
-                    let clean = stem.trim();
-                    if !clean.is_empty() && !should_skip_shortcut(clean) {
-                        out.push((clean.to_owned(), path));
+                    let clean = clean_app_title(stem);
+                    if !clean.is_empty() && !should_skip_app_name(&clean) {
+                        out.push((clean, path));
                     }
                 }
             }
@@ -546,74 +853,119 @@ fn walk_shortcuts(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>) {
     }
 }
 
-fn build_windows_apps_index() -> SearchIndex<AppEntry> {
-    let mut docs: Vec<IndexedDocument<AppEntry>> = Vec::new();
-    let mut seen_names: HashSet<String> = HashSet::new();
-
-    // 1. Scan Start Menu (All Users + Current User) and Desktop shortcuts
-    let mut roots: Vec<(PathBuf, &str)> = Vec::new();
-    if let Ok(program_data) = std::env::var("ProgramData") {
-        roots.push((
-            PathBuf::from(program_data)
-                .join("Microsoft")
-                .join("Windows")
-                .join("Start Menu")
-                .join("Programs"),
-            "应用 · 开始菜单",
-        ));
+fn walk_local_programs_exes(dir: &Path, depth: usize, out: &mut Vec<(String, PathBuf)>) {
+    if depth > 2 {
+        return;
     }
-    if let Ok(app_data) = std::env::var("APPDATA") {
-        roots.push((
-            PathBuf::from(app_data)
-                .join("Microsoft")
-                .join("Windows")
-                .join("Start Menu")
-                .join("Programs"),
-            "应用 · 开始菜单",
-        ));
-    }
-    if let Ok(user_profile) = std::env::var("USERPROFILE") {
-        roots.push((
-            PathBuf::from(user_profile).join("Desktop"),
-            "应用 · 桌面快捷方式",
-        ));
-    }
-    roots.push((PathBuf::from(r"C:\Users\Public\Desktop"), "应用 · 公共桌面"));
-
-    for (root, source_label) in roots {
-        if !root.exists() {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let Ok(ft) = entry.file_type() else {
             continue;
-        }
-        let mut found = Vec::new();
-        walk_shortcuts(&root, 0, &mut found);
-        for (name, path) in found {
-            let dedupe = name.to_lowercase();
-            if !seen_names.insert(dedupe) {
+        };
+        if ft.is_dir() {
+            let dir_name = path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default()
+                .to_lowercase();
+            if matches!(
+                dir_name.as_str(),
+                "resources" | "locales" | "tools" | "bin" | "lib" | "node_modules" | "cache"
+            ) {
                 continue;
             }
-            let path_str = path.to_string_lossy().into_owned();
-            let (icon_name, aliases, keywords) = infer_app_metadata(&name);
-            let key = format!("lnk_{}", docs.len());
-            let entry = AppEntry {
-                key,
-                title: name.clone(),
-                subtitle: source_label.to_owned(),
-                launch_target: path_str.clone(),
-                reveal_path: Some(path_str),
-                icon_name,
-                can_elevate: true,
-            };
-            docs.push(IndexedDocument::new(
-                entry,
-                name,
-                source_label,
-                aliases,
-                keywords,
-                1.0,
-            ));
+            walk_local_programs_exes(&path, depth + 1, out);
+        } else if ft.is_file()
+            && path
+                .extension()
+                .and_then(|s| s.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+        {
+            if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+                let clean = clean_app_title(stem);
+                if !should_skip_exe_stem(&clean) && !should_skip_app_name(&clean) {
+                    out.push((clean, path));
+                }
+            }
         }
     }
+}
 
+struct MergedAppBuilder {
+    title: String,
+    subtitle: String,
+    launch_target: String,
+    reveal_path: Option<String>,
+    icon_path: Option<String>,
+    aliases: Vec<String>,
+    keywords: Vec<String>,
+    priority: f32,
+    can_elevate: bool,
+}
+
+impl MergedAppBuilder {
+    fn merge_from(&mut self, other: Self) {
+        if other.priority > self.priority {
+            self.priority = other.priority;
+            self.subtitle = other.subtitle;
+            if !other.launch_target.is_empty() {
+                self.launch_target = other.launch_target;
+            }
+        }
+        if self.icon_path.is_none() && other.icon_path.is_some() {
+            self.icon_path = other.icon_path;
+        }
+        if self.reveal_path.is_none() && other.reveal_path.is_some() {
+            self.reveal_path = other.reveal_path;
+        }
+        for a in other.aliases {
+            if !self.aliases.iter().any(|x| x.eq_ignore_ascii_case(&a)) {
+                self.aliases.push(a);
+            }
+        }
+        for k in other.keywords {
+            if !self.keywords.iter().any(|x| x.eq_ignore_ascii_case(&k)) {
+                self.keywords.push(k);
+            }
+        }
+    }
+}
+
+fn push_merged_app(
+    entries: &mut Vec<MergedAppBuilder>,
+    by_title: &mut HashMap<String, usize>,
+    by_target: &mut HashMap<String, usize>,
+    candidate: MergedAppBuilder,
+) {
+    let title_key = candidate.title.to_lowercase();
+    let target_key = candidate.launch_target.to_lowercase();
+    if let Some(&idx) = by_title
+        .get(&title_key)
+        .or_else(|| by_target.get(&target_key))
+    {
+        entries[idx].merge_from(candidate);
+        by_title.entry(title_key).or_insert(idx);
+        if !target_key.is_empty() {
+            by_target.entry(target_key).or_insert(idx);
+        }
+        return;
+    }
+    let idx = entries.len();
+    by_title.insert(title_key, idx);
+    if !target_key.is_empty() {
+        by_target.insert(target_key, idx);
+    }
+    entries.push(candidate);
+}
+
+fn add_builtin_system_tools(
+    entries: &mut Vec<MergedAppBuilder>,
+    by_title: &mut HashMap<String, usize>,
+    by_target: &mut HashMap<String, usize>,
+) {
     type SystemToolSpec<'a> = (
         &'a str,
         &'a str,
@@ -623,12 +975,11 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         &'static str,
     );
 
-    // 2. Always include essential built-in Windows tools with bilingual Chinese + English names
     let system_tools: &[SystemToolSpec<'_>] = &[
         (
             "wt",
             "Windows Terminal",
-            "系统终端 · wt.exe",
+            "系统工具",
             &["终端", "命令行"],
             &["wt", "terminal", "shell", "cmd"],
             "terminal",
@@ -636,7 +987,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "pwsh",
             "PowerShell",
-            "系统命令行 · powershell.exe",
+            "系统工具",
             &["命令行", "终端"],
             &["pwsh", "powershell", "ps"],
             "terminal",
@@ -644,7 +995,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "cmd",
             "命令提示符",
-            "系统命令行 · cmd.exe",
+            "系统工具",
             &["Command Prompt", "cmd"],
             &["cmd", "terminal", "dos"],
             "terminal",
@@ -652,7 +1003,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "calc",
             "计算器",
-            "Windows 系统工具 · calc.exe",
+            "系统工具",
             &["Calculator", "jsq"],
             &["calc", "math"],
             "calculator",
@@ -660,7 +1011,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "notepad",
             "记事本",
-            "Windows 系统工具 · notepad.exe",
+            "系统工具",
             &["Notepad", "jsb"],
             &["notepad", "text", "txt"],
             "file-text",
@@ -668,7 +1019,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "taskmgr",
             "任务管理器",
-            "Windows 系统工具 · taskmgr.exe",
+            "系统工具",
             &["Task Manager", "rwglq"],
             &["taskmgr", "process", "cpu", "memory"],
             "activity",
@@ -676,7 +1027,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "snipping",
             "截图工具",
-            "Windows 系统工具 · SnippingTool",
+            "系统工具",
             &["Snipping Tool", "jt"],
             &["screenshot", "snip", "capture"],
             "scissors",
@@ -684,7 +1035,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "explorer",
             "文件资源管理器",
-            "Windows 系统工具 · explorer.exe",
+            "系统工具",
             &["File Explorer", "zyglq"],
             &["explorer", "files", "folder"],
             "folder",
@@ -692,7 +1043,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "mspaint",
             "画图",
-            "Windows 系统工具 · mspaint.exe",
+            "系统工具",
             &["Paint", "ht"],
             &["mspaint", "draw", "image"],
             "image",
@@ -700,7 +1051,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "mstsc",
             "远程桌面连接",
-            "Windows 系统工具 · mstsc.exe",
+            "系统工具",
             &["Remote Desktop", "rdp"],
             &["mstsc", "rdp", "remote"],
             "globe",
@@ -708,7 +1059,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "regedit",
             "注册表编辑器",
-            "Windows 系统工具 · regedit.exe",
+            "系统工具",
             &["Registry Editor", "zcb"],
             &["regedit", "registry"],
             "wrench",
@@ -716,7 +1067,7 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         (
             "control",
             "控制面板",
-            "Windows 经典控制面板 · control.exe",
+            "系统工具",
             &["Control Panel", "kzmb"],
             &["control", "panel"],
             "settings",
@@ -738,32 +1089,264 @@ fn build_windows_apps_index() -> SearchIndex<AppEntry> {
         ("control", "control.exe"),
     ]);
 
-    for &(id, title, sub, aliases, keywords, icon_name) in system_tools {
+    for &(id, title, sub, aliases, keywords, _icon_name) in system_tools {
         let target = tool_targets.get(id).copied().unwrap_or(id);
-        let dedupe = title.to_lowercase();
-        if !seen_names.insert(dedupe) {
-            continue;
+        push_merged_app(
+            entries,
+            by_title,
+            by_target,
+            MergedAppBuilder {
+                title: title.to_owned(),
+                subtitle: sub.to_owned(),
+                launch_target: target.to_owned(),
+                reveal_path: None,
+                icon_path: None,
+                aliases: aliases.iter().map(|s| (*s).to_owned()).collect(),
+                keywords: keywords.iter().map(|s| (*s).to_owned()).collect(),
+                priority: 0.92,
+                can_elevate: !target.starts_with("ms-"),
+            },
+        );
+    }
+}
+
+fn finalize_merged_apps(entries: Vec<MergedAppBuilder>) -> SearchIndex<AppEntry> {
+    let mut docs = Vec::with_capacity(entries.len());
+    for (i, item) in entries.into_iter().enumerate() {
+        let (icon_name, mut meta_aliases, mut meta_kw) = infer_app_metadata(&item.title);
+        for a in item.aliases {
+            if !meta_aliases.iter().any(|x| x.eq_ignore_ascii_case(&a)) {
+                meta_aliases.push(a);
+            }
         }
+        for k in item.keywords {
+            if !meta_kw.iter().any(|x| x.eq_ignore_ascii_case(&k)) {
+                meta_kw.push(k);
+            }
+        }
+        let title_copy = item.title.clone();
         let entry = AppEntry {
-            key: format!("sys_{id}"),
-            title: title.to_owned(),
-            subtitle: sub.to_owned(),
-            launch_target: target.to_owned(),
-            reveal_path: None,
+            key: format!("app_{i}"),
+            title: item.title,
+            subtitle: item.subtitle,
+            launch_target: item.launch_target,
+            reveal_path: item.reveal_path,
+            icon_path: item.icon_path,
             icon_name,
-            can_elevate: !target.starts_with("ms-"),
+            can_elevate: item.can_elevate,
         };
+        // Pass empty searchable subtitle so generic labels ("应用") never trigger false-positive matches.
         docs.push(IndexedDocument::new(
             entry,
-            title,
-            sub,
-            aliases.iter().map(|s| (*s).to_owned()).collect(),
-            keywords.iter().map(|s| (*s).to_owned()).collect(),
-            0.89,
+            title_copy,
+            "",
+            meta_aliases,
+            meta_kw,
+            item.priority,
         ));
     }
-
     SearchIndex::from_docs(docs)
+}
+
+/// Fast synchronous seed (<3ms): Taskbar Pinned + Built-in system tools so instant keystrokes never block.
+fn build_seed_apps_index() -> SearchIndex<AppEntry> {
+    let mut entries = Vec::new();
+    let mut by_title = HashMap::new();
+    let mut by_target = HashMap::new();
+
+    if let Ok(app_data) = std::env::var("APPDATA") {
+        let taskbar = PathBuf::from(app_data)
+            .join("Microsoft")
+            .join("Internet Explorer")
+            .join("Quick Launch")
+            .join("User Pinned")
+            .join("TaskBar");
+        if taskbar.exists() {
+            let mut found = Vec::new();
+            walk_shortcuts(&taskbar, 0, &mut found);
+            for (name, path) in found {
+                let path_str = path.to_string_lossy().into_owned();
+                push_merged_app(
+                    &mut entries,
+                    &mut by_title,
+                    &mut by_target,
+                    MergedAppBuilder {
+                        title: name,
+                        subtitle: "固定应用".to_owned(),
+                        launch_target: path_str.clone(),
+                        reveal_path: Some(path_str.clone()),
+                        icon_path: Some(path_str),
+                        aliases: Vec::new(),
+                        keywords: Vec::new(),
+                        priority: 1.0,
+                        can_elevate: true,
+                    },
+                );
+            }
+        }
+    }
+
+    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target);
+    finalize_merged_apps(entries)
+}
+
+fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIndex<AppEntry> {
+    let mut entries: Vec<MergedAppBuilder> = Vec::new();
+    let mut by_title: HashMap<String, usize> = HashMap::new();
+    let mut by_target: HashMap<String, usize> = HashMap::new();
+
+    // 1. Taskbar Pinned (highest priority — daily favorites) + Start Menu + Desktop
+    let mut shortcut_roots: Vec<(PathBuf, &str, f32)> = Vec::new();
+    if let Ok(app_data) = std::env::var("APPDATA") {
+        shortcut_roots.push((
+            PathBuf::from(&app_data)
+                .join("Microsoft")
+                .join("Internet Explorer")
+                .join("Quick Launch")
+                .join("User Pinned")
+                .join("TaskBar"),
+            "固定应用",
+            1.0,
+        ));
+        shortcut_roots.push((
+            PathBuf::from(app_data)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Start Menu")
+                .join("Programs"),
+            "应用",
+            0.98,
+        ));
+    }
+    if let Ok(program_data) = std::env::var("ProgramData") {
+        shortcut_roots.push((
+            PathBuf::from(program_data)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Start Menu")
+                .join("Programs"),
+            "应用",
+            0.98,
+        ));
+    }
+    if let Ok(user_profile) = std::env::var("USERPROFILE") {
+        shortcut_roots.push((
+            PathBuf::from(user_profile).join("Desktop"),
+            "桌面应用",
+            0.97,
+        ));
+    }
+    shortcut_roots.push((PathBuf::from(r"C:\Users\Public\Desktop"), "桌面应用", 0.96));
+
+    for (root, source_label, priority) in shortcut_roots {
+        if !root.exists() {
+            continue;
+        }
+        let mut found = Vec::new();
+        walk_shortcuts(&root, 0, &mut found);
+        for (name, path) in found {
+            let path_str = path.to_string_lossy().into_owned();
+            let mut keywords = Vec::new();
+            let mut icon_path = Some(path_str.clone());
+            if let Some(sc) = scanner {
+                if let Some(resolved) = sc.resolve_shortcut_target(&path) {
+                    let resolved_path = Path::new(&resolved);
+                    if let Some(stem) = resolved_path.file_stem().and_then(|s| s.to_str()) {
+                        if !should_skip_exe_stem(stem) {
+                            keywords.push(stem.to_lowercase());
+                        }
+                    }
+                    if resolved_path.exists()
+                        && resolved_path
+                            .extension()
+                            .and_then(|e| e.to_str())
+                            .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+                    {
+                        icon_path = Some(resolved);
+                    }
+                }
+            }
+            push_merged_app(
+                &mut entries,
+                &mut by_title,
+                &mut by_target,
+                MergedAppBuilder {
+                    title: name,
+                    subtitle: source_label.to_owned(),
+                    launch_target: path_str.clone(),
+                    reveal_path: Some(path_str),
+                    icon_path,
+                    aliases: Vec::new(),
+                    keywords,
+                    priority,
+                    can_elevate: true,
+                },
+            );
+        }
+    }
+
+    // 2. Per-user `%LOCALAPPDATA%\Programs` top-level executables (Antigravity, Notion, uTools, Xmind, VS Code, Cursor...)
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        let programs_dir = PathBuf::from(local_app_data).join("Programs");
+        if programs_dir.exists() {
+            let mut found_exes = Vec::new();
+            walk_local_programs_exes(&programs_dir, 0, &mut found_exes);
+            for (name, path) in found_exes {
+                let path_str = path.to_string_lossy().into_owned();
+                push_merged_app(
+                    &mut entries,
+                    &mut by_title,
+                    &mut by_target,
+                    MergedAppBuilder {
+                        title: name,
+                        subtitle: "应用".to_owned(),
+                        launch_target: path_str.clone(),
+                        reveal_path: Some(path_str.clone()),
+                        icon_path: Some(path_str),
+                        aliases: Vec::new(),
+                        keywords: Vec::new(),
+                        priority: 0.96,
+                        can_elevate: true,
+                    },
+                );
+            }
+        }
+    }
+
+    // 3. OS-native catalog scanner (Win32 FOLDERID_AppsFolder UWP/MSIX/Store + Registry App Paths + Uninstall)
+    if let Some(sc) = scanner {
+        for app in sc.scan_extra_apps() {
+            let clean = clean_app_title(&strip_trailing_version(&app.title));
+            if clean.is_empty() || should_skip_app_name(&clean) {
+                continue;
+            }
+            let mut aliases = app.aliases;
+            if !app.title.eq_ignore_ascii_case(&clean) {
+                aliases.push(app.title);
+            }
+            push_merged_app(
+                &mut entries,
+                &mut by_title,
+                &mut by_target,
+                MergedAppBuilder {
+                    title: clean,
+                    subtitle: app.subtitle,
+                    launch_target: app.launch_target,
+                    reveal_path: app.reveal_path,
+                    icon_path: app.icon_path,
+                    aliases,
+                    keywords: app.keywords,
+                    priority: app.priority,
+                    can_elevate: app.can_elevate,
+                },
+            );
+        }
+    }
+
+    // 4. Built-in bilingual Windows tools
+    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target);
+
+    finalize_merged_apps(entries)
 }
 
 // ============================================================================
@@ -1865,13 +2448,28 @@ impl Provider for WebQuickProvider {
 /// Registers Glaykuku's real local search engine providers (installed Windows apps, system settings,
 /// smart calculator, local files, and direct URL/web search) into `registry`.
 pub fn register_real_windows_providers(registry: &ProviderRegistry, frecency: Arc<FrecencyCache>) {
-    registry.register(Arc::new(WindowsAppsProvider::new(Arc::clone(&frecency))));
+    register_real_windows_providers_with_scanner(registry, frecency, None);
+}
+
+/// Registers real local search providers with an optional platform-native [`AppCatalogScanner`],
+/// returning a handle to [`WindowsAppsProvider`] so the app shell can trigger manual refreshes.
+pub fn register_real_windows_providers_with_scanner(
+    registry: &ProviderRegistry,
+    frecency: Arc<FrecencyCache>,
+    scanner: Option<Arc<dyn AppCatalogScanner>>,
+) -> Arc<WindowsAppsProvider> {
+    let apps = Arc::new(WindowsAppsProvider::new_with_scanner(
+        Arc::clone(&frecency),
+        scanner,
+    ));
+    registry.register(Arc::clone(&apps) as Arc<dyn Provider>);
     registry.register(Arc::new(WindowsSettingsProvider::new(Arc::clone(
         &frecency,
     ))));
     registry.register(Arc::new(SmartCalculatorProvider::new()));
     registry.register(Arc::new(LocalFilesProvider::new(frecency)));
     registry.register(Arc::new(WebQuickProvider::new()));
+    apps
 }
 
 #[cfg(test)]

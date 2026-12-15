@@ -4,7 +4,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gk_core::engine::{QueryEngine, QueryEngineConfig};
-use gk_providers::local_windows::register_real_windows_providers;
+use gk_providers::local_windows::{
+    register_real_windows_providers_with_scanner, WindowsAppsProvider,
+};
 use gk_providers::mock::{
     register_default_mock_providers, MockLatencyController, DEFAULT_MOCK_CATALOG_SIZE,
 };
@@ -18,6 +20,10 @@ use crate::window::backdrop::snapshot::SnapshotFrameStore;
 use crate::window::bar::BarController;
 
 #[cfg(windows)]
+use crate::platform::windows::apps::NativeWindowsAppScanner;
+#[cfg(windows)]
+use crate::platform::windows::icons::IconCache;
+#[cfg(windows)]
 use crate::platform::windows::session::SessionWatcherHandle;
 
 type ShutdownHook = Box<dyn FnOnce() + Send>;
@@ -28,6 +34,9 @@ pub struct AppState {
     pub hotkey: HotkeyManager,
     pub metrics: MetricsStore,
     pub backdrop_frames: Arc<SnapshotFrameStore>,
+    #[cfg(windows)]
+    pub icon_cache: Arc<IconCache>,
+    pub apps_provider: Option<Arc<WindowsAppsProvider>>,
     pub query_engine: Arc<QueryEngine>,
     pub providers: Arc<ProviderRegistry>,
     pub frecency: Arc<FrecencyStore>,
@@ -81,22 +90,32 @@ impl AppState {
         });
         let providers = Arc::new(ProviderRegistry::new());
         let dev_latencies = Arc::new(MockLatencyController::new());
-        if cfg!(test) {
+        let apps_provider = if cfg!(test) {
             register_default_mock_providers(
                 &providers,
                 frecency.cache(),
                 Arc::clone(&dev_latencies),
                 catalog_size,
             );
+            None
         } else {
-            register_real_windows_providers(&providers, frecency.cache());
-        }
+            #[cfg(windows)]
+            let scanner = Some(Arc::new(NativeWindowsAppScanner::new())
+                as Arc<dyn gk_providers::local_windows::AppCatalogScanner>);
+            #[cfg(not(windows))]
+            let scanner = None;
+            Some(register_real_windows_providers_with_scanner(
+                &providers,
+                frecency.cache(),
+                scanner,
+            ))
+        };
 
         let engine_config = if cfg!(debug_assertions) {
             QueryEngineConfig {
                 // Allow comfortable local/file budgets in unoptimized debug builds while release keeps strict 8ms/30ms.
-                local_budget_override: Some(std::time::Duration::from_millis(60)),
-                files_budget_override: Some(std::time::Duration::from_millis(120)),
+                local_budget_override: Some(std::time::Duration::from_millis(80)),
+                files_budget_override: Some(std::time::Duration::from_millis(140)),
                 ..QueryEngineConfig::default()
             }
         } else {
@@ -108,6 +127,9 @@ impl AppState {
             hotkey: HotkeyManager::new(),
             metrics: MetricsStore::new(),
             backdrop_frames,
+            #[cfg(windows)]
+            icon_cache: Arc::new(IconCache::new()),
+            apps_provider,
             query_engine: Arc::new(QueryEngine::new(engine_config)),
             providers,
             frecency: Arc::clone(&frecency),

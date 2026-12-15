@@ -34,6 +34,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::resize_bar,
         commands::start_drag_bar,
         commands::reset_frecency,
+        commands::refresh_index,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
         commands::__test_toggle,
@@ -51,6 +52,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::resize_bar,
         commands::start_drag_bar,
         commands::reset_frecency,
+        commands::refresh_index,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
     ];
@@ -153,34 +155,60 @@ pub fn try_run() -> anyhow::Result<()> {
     let app_state = AppState::new();
     app_state.set_log_guard(log_guard);
     let backdrop_frames = std::sync::Arc::clone(&app_state.backdrop_frames);
+    #[cfg(windows)]
+    let icon_cache = std::sync::Arc::clone(&app_state.icon_cache);
 
-    let app = tauri::Builder::default()
-        .register_uri_scheme_protocol(
-            window::backdrop::snapshot::BACKDROP_PROTOCOL_SCHEME,
-            move |_ctx, request| {
-                let path = request.uri().path();
-                if let Some(frame_id) = window::backdrop::snapshot::parse_frame_id_from_path(path) {
-                    if let Some(bmp) = backdrop_frames.get_frame(frame_id) {
-                        tracing::debug!(
-                            frame_id,
-                            bytes = bmp.len(),
-                            "serving gk-backdrop frosted glass frame"
-                        );
-                        return tauri::http::Response::builder()
-                            .status(200)
-                            .header("Content-Type", "image/bmp")
-                            .header("Cache-Control", "no-store")
-                            .header("Access-Control-Allow-Origin", "*")
-                            .body(bmp)
-                            .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
-                    }
+    let builder = tauri::Builder::default().register_uri_scheme_protocol(
+        window::backdrop::snapshot::BACKDROP_PROTOCOL_SCHEME,
+        move |_ctx, request| {
+            let path = request.uri().path();
+            if let Some(frame_id) = window::backdrop::snapshot::parse_frame_id_from_path(path) {
+                if let Some(bmp) = backdrop_frames.get_frame(frame_id) {
+                    tracing::debug!(
+                        frame_id,
+                        bytes = bmp.len(),
+                        "serving gk-backdrop frosted glass frame"
+                    );
+                    return tauri::http::Response::builder()
+                        .status(200)
+                        .header("Content-Type", "image/bmp")
+                        .header("Cache-Control", "no-store")
+                        .header("Access-Control-Allow-Origin", "*")
+                        .body(bmp)
+                        .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
                 }
-                tauri::http::Response::builder()
-                    .status(404)
-                    .body(Vec::new())
-                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
-            },
-        )
+            }
+            tauri::http::Response::builder()
+                .status(404)
+                .body(Vec::new())
+                .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+        },
+    );
+
+    #[cfg(windows)]
+    let builder = builder.register_uri_scheme_protocol(
+        platform::windows::icons::ICON_PROTOCOL_SCHEME,
+        move |_ctx, request| {
+            let path = request.uri().path();
+            if let Some(icon_id) = platform::windows::icons::parse_icon_id_from_path(path) {
+                if let Some(png) = icon_cache.get_or_extract_png(icon_id) {
+                    return tauri::http::Response::builder()
+                        .status(200)
+                        .header("Content-Type", "image/png")
+                        .header("Cache-Control", "public, max-age=3600")
+                        .header("Access-Control-Allow-Origin", "*")
+                        .body(png)
+                        .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
+                }
+            }
+            tauri::http::Response::builder()
+                .status(404)
+                .body(Vec::new())
+                .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+        },
+    );
+
+    let app = builder
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
             handle_secondary_instance_args(app, &argv);
         }))

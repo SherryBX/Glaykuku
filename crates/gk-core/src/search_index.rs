@@ -147,6 +147,7 @@ pub struct IndexedDocument<T> {
     pub payload: T,
     pub title: String,
     pub title_lower: String,
+    pub title_compact: String,
     pub subtitle_lower: String,
     pub pinyin: PinyinIndexEntry,
     pub aliases: Vec<PinyinIndexEntry>,
@@ -169,6 +170,10 @@ impl<T> IndexedDocument<T> {
         let title = title.into();
         let subtitle = subtitle.into();
         let title_lower = title.to_lowercase();
+        let title_compact: String = title_lower
+            .chars()
+            .filter(|c| c.is_alphanumeric())
+            .collect();
         let subtitle_lower = subtitle.to_lowercase();
         let pinyin = PinyinIndexEntry::build(&title);
 
@@ -209,6 +214,7 @@ impl<T> IndexedDocument<T> {
             payload,
             title,
             title_lower,
+            title_compact,
             subtitle_lower,
             pinyin,
             aliases: alias_entries,
@@ -294,11 +300,12 @@ impl<T> SearchIndex<T> {
             }
         }
 
-        // Damerau-Levenshtein 1-edit typo rescue when strict fuzzy hits are scarce on >=4-char ASCII queries.
+        // Damerau-Levenshtein 1-edit typo rescue when strict fuzzy hits are scarce on ASCII queries.
+        let min_typo_len = if raw_hits.is_empty() { 3 } else { 4 };
         if raw_hits.len() < 3
             && query.tokens.is_empty()
             && !query.full.has_hanzi
-            && query.full.compact_ascii.len() >= 4
+            && query.full.compact_ascii.len() >= min_typo_len
         {
             let q_ascii = &query.full.compact_ascii;
             for (idx, doc) in self.docs.iter().enumerate() {
@@ -355,6 +362,21 @@ fn score_token_on_doc<T>(
     ) {
         best_score = m.score;
         best_indices = m.indices;
+    }
+
+    // 1b. Space/punctuation-free compact title match (e.g. "cherrystudio" -> "Cherry Studio", "7zip" -> "7-Zip")
+    if !tok.compact_ascii.is_empty() && !doc.title_compact.is_empty() {
+        if doc.title_compact == tok.compact_ascii {
+            best_score = best_score.max(0.97);
+        } else if doc.title_compact.starts_with(&tok.compact_ascii)
+            && tok.compact_ascii.chars().count() >= 2
+        {
+            best_score = best_score.max(0.92);
+        } else if doc.title_compact.contains(&tok.compact_ascii)
+            && tok.compact_ascii.chars().count() >= 3
+        {
+            best_score = best_score.max(0.84);
+        }
     }
 
     // 2. Bilingual / localized aliases (weight 0.96)
@@ -468,6 +490,13 @@ fn typo_rescue_score<T>(doc: &IndexedDocument<T>, query_ascii: &str) -> Option<f
         }
         damerau_distance_le_one(q_bytes, w)
     };
+
+    if doc.title_compact.is_ascii()
+        && doc.title_compact.len() >= 3
+        && check_candidate(&doc.title_compact)
+    {
+        return Some(0.64);
+    }
 
     for word in doc
         .title_lower
@@ -609,6 +638,16 @@ mod tests {
                 .first()
                 .map(|h| h.doc.payload),
             Some("wt")
+        );
+
+        // Space/punctuation-free compact match: "googlechrome" -> Google Chrome
+        let q_compact = CompiledSearchQuery::compile("googlechrome").expect("compiled");
+        assert_eq!(
+            index
+                .search(&q_compact, 5, || false)
+                .first()
+                .map(|h| h.doc.payload),
+            Some("chrome")
         );
     }
 

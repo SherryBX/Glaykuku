@@ -67,6 +67,8 @@ export const commands = {
 	 * Returns [`AppError`] if clearing SQLite fails.
 	 */
 	resetFrecency: (options?: InvokeOptions) => __TAURI_INVOKE<null>("reset_frecency", undefined, options),
+	/** Triggers an immediate background refresh of installed Windows applications. */
+	refreshIndex: (options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh_index", undefined, options),
 	/**
 	 * Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.
 	 * 
