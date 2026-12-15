@@ -154,11 +154,7 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
                     }
                 }
                 MENU_SETTINGS_ID => {
-                    if let Err(err) =
-                        crate::window::settings::open_settings_window(app_handle, None)
-                    {
-                        tracing::warn!(%err, "failed to open settings window from tray menu");
-                    }
+                    crate::window::settings::spawn_open_settings(app_handle, None);
                 }
                 MENU_AUTOSTART_ID => {
                     if let Err(err) = crate::autostart::toggle(app_handle) {
@@ -166,11 +162,7 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
                     }
                 }
                 MENU_ABOUT_ID => {
-                    if let Err(err) =
-                        crate::window::settings::open_settings_window(app_handle, Some("about"))
-                    {
-                        tracing::warn!(%err, "failed to open about settings tab from tray menu");
-                    }
+                    crate::window::settings::spawn_open_settings(app_handle, Some("about"));
                 }
                 MENU_QUIT_ID => {
                     tracing::info!("quit requested from tray menu");

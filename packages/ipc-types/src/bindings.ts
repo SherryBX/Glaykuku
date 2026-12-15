@@ -72,11 +72,13 @@ export const commands = {
 	/**
 	 * Opens the native Settings window (or focuses it if already open), optionally jumping to a tab.
 	 * 
+	 * Async command so WebView2 window creation never runs synchronously on the Win32 UI thread.
+	 * 
 	 * # Errors
 	 * Returns [`AppError`] if the Settings window cannot be created or focused.
 	 */
 	openSettings: (section: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings", { section }, options),
-	/** Reads the active persisted Glaykuku settings snapshot. */
+	/** Reads the active persisted Glaykuku settings snapshot off the UI thread. */
 	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings>("get_settings", undefined, options),
 	/**
 	 * Validates, persists, and broadcasts live user preference updates across Bar and Settings.

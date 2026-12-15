@@ -328,9 +328,7 @@ pub fn try_run() -> anyhow::Result<()> {
             }
 
             if matches!(launch_intent, gk_core::launch::LaunchIntent::OpenSettings) {
-                if let Err(err) = window::settings::open_settings_window(app.handle(), None) {
-                    tracing::warn!(%err, "failed to open settings window from --settings launch arg");
-                }
+                window::settings::spawn_open_settings(app.handle(), None);
             }
 
             // Bar window starts hidden per product invariant (visible: false in tauri.conf.json).
@@ -382,9 +380,7 @@ fn handle_secondary_instance_args(app: &tauri::AppHandle, argv: &[String]) {
             }
         }
         gk_core::launch::LaunchIntent::OpenSettings => {
-            if let Err(err) = window::settings::open_settings_window(app, None) {
-                tracing::warn!(%err, "failed to open settings window from secondary instance");
-            }
+            window::settings::spawn_open_settings(app, None);
         }
         gk_core::launch::LaunchIntent::SilentAutostart => {
             tracing::debug!("ignoring secondary instance launched with --autostart");

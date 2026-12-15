@@ -1,4 +1,12 @@
-//! Native Settings window lifecycle (single-instance, theme-synced, non-blocking).
+//! Native Settings window lifecycle (single-instance, theme-synced, deadlock-free).
+//!
+//! IMPORTANT (Windows WebView2 / Tauri 2): `WebviewWindowBuilder::build()` MUST NEVER be called
+//! synchronously on the Win32 main UI thread inside a sync `#[tauri::command]`, tray `on_menu_event`,
+//! or `setup()` callback, because WebView2 initialization waits on the main STA message pump and
+//! will deadlock if that thread is blocked. All entry points therefore offload window creation
+//! onto a worker thread via [`open_settings_window_async`] or [`spawn_open_settings`].
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{AppHandle, Manager, Theme, WebviewUrl, WebviewWindowBuilder};
 use tauri_specta::Event as _;
@@ -10,6 +18,15 @@ use crate::window::bar::HideReason;
 
 /// Stable Tauri label of the Glaykuku Settings window.
 pub const SETTINGS_WINDOW_LABEL: &str = "settings";
+
+static SETTINGS_OPENING: AtomicBool = AtomicBool::new(false);
+
+struct OpeningGuard;
+impl Drop for OpeningGuard {
+    fn drop(&mut self) {
+        SETTINGS_OPENING.store(false, Ordering::Release);
+    }
+}
 
 const SETTINGS_DEFAULT_WIDTH: f64 = 760.0;
 const SETTINGS_DEFAULT_HEIGHT: f64 = 560.0;
@@ -56,13 +73,35 @@ fn normalize_section(section: Option<&str>) -> Option<&'static str> {
     }
 }
 
-/// Opens the Glaykuku Settings window or brings the existing window to the foreground.
-///
-/// Hides the always-on-top floating bar first so it never obscures Settings.
+/// Spawns opening the Settings window on a dedicated background worker thread so Win32 tray
+/// callbacks, `setup()`, and single-instance handlers return immediately without blocking WebView2.
+pub fn spawn_open_settings(app: &AppHandle, section: Option<&str>) {
+    let app_handle = app.clone();
+    let sec = section.map(str::to_owned);
+    tauri::async_runtime::spawn_blocking(move || {
+        if let Err(err) = open_settings_window_blocking(&app_handle, sec.as_deref()) {
+            tracing::warn!(%err, section = ?sec, "failed to open settings window");
+        }
+    });
+}
+
+/// Async entry point for the `open_settings` Tauri command (always runs off the WebView2 UI thread).
 ///
 /// # Errors
-/// Returns [`AppError`] if creating or focusing the WebviewWindow fails.
-pub fn open_settings_window(app: &AppHandle, section: Option<&str>) -> Result<(), AppError> {
+/// Returns [`AppError`] if the worker task fails or window creation fails.
+pub async fn open_settings_window_async(
+    app: AppHandle,
+    section: Option<String>,
+) -> Result<(), AppError> {
+    tokio::task::spawn_blocking(move || open_settings_window_blocking(&app, section.as_deref()))
+        .await
+        .map_err(|err| AppError::internal(format!("settings open worker panicked: {err}")))?
+}
+
+/// Opens the Glaykuku Settings window or brings the existing window to the foreground.
+///
+/// MUST only be invoked from a background thread (never synchronously from the main Win32 UI thread).
+fn open_settings_window_blocking(app: &AppHandle, section: Option<&str>) -> Result<(), AppError> {
     let state = app.state::<AppState>();
     let _ = state.bar.hide_with_restore(app, HideReason::Blur, false);
 
@@ -80,6 +119,20 @@ pub fn open_settings_window(app: &AppHandle, section: Option<&str>) -> Result<()
             }
             .emit(app);
         }
+        return Ok(());
+    }
+
+    if SETTINGS_OPENING.swap(true, Ordering::AcqRel) {
+        tracing::debug!("settings window creation already in progress; coalescing request");
+        return Ok(());
+    }
+    let _guard = OpeningGuard;
+
+    // Re-check after acquiring guard in case a concurrent call just finished creating the window.
+    if let Some(existing) = app.get_webview_window(SETTINGS_WINDOW_LABEL) {
+        let _ = existing.unminimize();
+        let _ = existing.show();
+        let _ = existing.set_focus();
         return Ok(());
     }
 

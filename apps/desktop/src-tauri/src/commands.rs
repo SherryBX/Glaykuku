@@ -337,22 +337,33 @@ pub async fn refresh_index(state: State<'_, AppState>) -> Result<(), AppError> {
 
 /// Opens the native Settings window (or focuses it if already open), optionally jumping to a tab.
 ///
+/// Async command so WebView2 window creation never runs synchronously on the Win32 UI thread.
+///
 /// # Errors
 /// Returns [`AppError`] if the Settings window cannot be created or focused.
 #[tauri::command]
-pub fn open_settings(app: AppHandle, section: Option<String>) -> Result<(), AppError> {
-    crate::window::settings::open_settings_window(&app, section.as_deref())
+pub async fn open_settings(app: AppHandle, section: Option<String>) -> Result<(), AppError> {
+    crate::window::settings::open_settings_window_async(app, section).await
 }
 
-/// Reads the active persisted Glaykuku settings snapshot.
+/// Reads the active persisted Glaykuku settings snapshot off the UI thread.
 #[tauri::command]
-pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> AppSettings {
-    let cfg = gk_storage::load_config(&gk_storage::default_config_path());
-    build_app_settings(
-        &cfg,
-        state.hotkey.active_shortcut(),
-        crate::autostart::is_enabled(&app),
-    )
+pub async fn get_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> Result<AppSettings, AppError> {
+    let active_hotkey = state.hotkey.active_shortcut();
+    let app_handle = app.clone();
+    tokio::task::spawn_blocking(move || {
+        let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+        build_app_settings(
+            &cfg,
+            active_hotkey,
+            crate::autostart::is_enabled(&app_handle),
+        )
+    })
+    .await
+    .map_err(|err| AppError::internal(format!("get_settings worker failed: {err}")))
 }
 
 /// Validates, persists, and broadcasts live user preference updates across Bar and Settings.
@@ -360,7 +371,7 @@ pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> AppSettings {
 /// # Errors
 /// Returns [`AppError`] if any setting value is invalid, hotkey rebinding fails, or saving config fails.
 #[tauri::command]
-pub fn update_settings(
+pub async fn update_settings(
     app: AppHandle,
     state: State<'_, AppState>,
     patch: UpdateSettingsPatch,
@@ -370,7 +381,12 @@ pub fn update_settings(
     validate_settings_patch(&patch)?;
 
     let cfg_path = gk_storage::default_config_path();
-    let mut cfg = gk_storage::load_config(&cfg_path);
+    let mut cfg = tokio::task::spawn_blocking({
+        let p = cfg_path.clone();
+        move || gk_storage::load_config(&p)
+    })
+    .await
+    .map_err(|err| AppError::internal(format!("failed to load config.json: {err}")))?;
 
     if let Some(new_hotkey) = &patch.hotkey {
         let trimmed = new_hotkey.trim();
@@ -412,7 +428,10 @@ pub fn update_settings(
         cfg.respond_in_fullscreen = respond;
     }
 
-    gk_storage::save_config(&cfg_path, &cfg)
+    let cfg_to_save = cfg.clone();
+    tokio::task::spawn_blocking(move || gk_storage::save_config(&cfg_path, &cfg_to_save))
+        .await
+        .map_err(|err| AppError::internal(format!("config save worker failed: {err}")))?
         .map_err(|err| AppError::internal(format!("failed to save config.json: {err}")))?;
 
     state.bar.invalidate_runtime_caches();
