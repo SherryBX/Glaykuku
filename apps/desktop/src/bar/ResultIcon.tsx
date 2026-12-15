@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import type { IconRef } from '../ipc/client';
 import styles from './ResultIcon.module.css';
 
@@ -198,7 +198,11 @@ function renderGlyphPaths(name: string): ReactNode {
  * Renders a crisp Segoe-Fluent-inspired vector icon inside a softly tinted rounded tile,
  * or a local/URL image icon when provided.
  */
-export function ResultIcon({ icon, size = 'chip', className }: ResultIconProps) {
+export const ResultIcon = memo(function ResultIcon({
+  icon,
+  size = 'chip',
+  className,
+}: ResultIconProps) {
   const sizeClass = size === 'panel' ? styles.sizePanel : styles.sizeChip;
   const glyphClass = size === 'panel' ? styles.glyphPanel : styles.glyphChip;
   const iconUrl = icon?.kind === 'url' ? icon.url : null;
@@ -252,4 +256,4 @@ export function ResultIcon({ icon, size = 'chip', className }: ResultIconProps) 
       </svg>
     </span>
   );
-}
+});

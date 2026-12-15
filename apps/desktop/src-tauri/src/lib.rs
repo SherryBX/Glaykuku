@@ -35,6 +35,9 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::start_drag_bar,
         commands::reset_frecency,
         commands::refresh_index,
+        commands::open_settings,
+        commands::get_settings,
+        commands::update_settings,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
         commands::__test_toggle,
@@ -53,6 +56,9 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         commands::start_drag_bar,
         commands::reset_frecency,
         commands::refresh_index,
+        commands::open_settings,
+        commands::get_settings,
+        commands::update_settings,
         commands::gk_dev_set_latency,
         commands::log_frontend_error,
     ];
@@ -65,6 +71,8 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::BarHidden,
             commands::AppearanceState,
             commands::QueryResults,
+            commands::AppSettings,
+            commands::SettingsNavigated,
         ])
 }
 
@@ -186,25 +194,37 @@ pub fn try_run() -> anyhow::Result<()> {
     );
 
     #[cfg(windows)]
-    let builder = builder.register_uri_scheme_protocol(
+    let builder = builder.register_asynchronous_uri_scheme_protocol(
         platform::windows::icons::ICON_PROTOCOL_SCHEME,
-        move |_ctx, request| {
-            let path = request.uri().path();
-            if let Some(icon_id) = platform::windows::icons::parse_icon_id_from_path(path) {
-                if let Some(png) = icon_cache.get_or_extract_png(icon_id) {
-                    return tauri::http::Response::builder()
+        move |_ctx, request, responder| {
+            let icon_id = platform::windows::icons::parse_icon_id_from_path(request.uri().path())
+                .map(str::to_owned);
+            let cache = std::sync::Arc::clone(&icon_cache);
+            tauri::async_runtime::spawn(async move {
+                let png = if let Some(id) = icon_id {
+                    tokio::task::spawn_blocking(move || cache.get_or_extract_png(&id))
+                        .await
+                        .ok()
+                        .flatten()
+                } else {
+                    None
+                };
+                let resp = if let Some(bytes) = png {
+                    tauri::http::Response::builder()
                         .status(200)
                         .header("Content-Type", "image/png")
                         .header("Cache-Control", "public, max-age=3600")
                         .header("Access-Control-Allow-Origin", "*")
-                        .body(png)
-                        .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()));
-                }
-            }
-            tauri::http::Response::builder()
-                .status(404)
-                .body(Vec::new())
-                .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+                        .body(bytes)
+                        .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+                } else {
+                    tauri::http::Response::builder()
+                        .status(404)
+                        .body(Vec::new())
+                        .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+                };
+                responder.respond(resp);
+            });
         },
     );
 
@@ -236,6 +256,7 @@ pub fn try_run() -> anyhow::Result<()> {
             specta_builder.mount_events(app)?;
 
             let launch_args: Vec<String> = std::env::args().collect();
+            let launch_intent = gk_core::launch::parse_launch_intent(&launch_args);
             let silent = autostart::is_silent_autostart(&launch_args);
             tracing::info!(silent_autostart = silent, "booting Glaykuku session");
             autostart::apply_first_run_default(app.handle());
@@ -277,6 +298,7 @@ pub fn try_run() -> anyhow::Result<()> {
                             }
                             platform::windows::session::SessionEvent::SettingsChanged => {
                                 use tauri_specta::Event;
+                                state.bar.invalidate_runtime_caches();
                                 let taskbar_light =
                                     platform::windows::theme::is_taskbar_light_theme();
                                 tray::refresh_tray_icon_for_theme(&app_handle, taskbar_light);
@@ -302,6 +324,12 @@ pub fn try_run() -> anyhow::Result<()> {
                 if let Some(token) = platform::window_token_of(&bar_window) {
                     let excluded = platform::windows::capture::exclude_window_from_capture(token.0);
                     tracing::debug!(excluded, "configured WDA_EXCLUDEFROMCAPTURE on bar window");
+                }
+            }
+
+            if matches!(launch_intent, gk_core::launch::LaunchIntent::OpenSettings) {
+                if let Err(err) = window::settings::open_settings_window(app.handle(), None) {
+                    tracing::warn!(%err, "failed to open settings window from --settings launch arg");
                 }
             }
 
@@ -354,9 +382,9 @@ fn handle_secondary_instance_args(app: &tauri::AppHandle, argv: &[String]) {
             }
         }
         gk_core::launch::LaunchIntent::OpenSettings => {
-            tracing::info!(
-                "settings requested via secondary instance --settings (scheduled for M08)"
-            );
+            if let Err(err) = window::settings::open_settings_window(app, None) {
+                tracing::warn!(%err, "failed to open settings window from secondary instance");
+            }
         }
         gk_core::launch::LaunchIntent::SilentAutostart => {
             tracing::debug!("ignoring secondary instance launched with --autostart");

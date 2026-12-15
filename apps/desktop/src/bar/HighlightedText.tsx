@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import styles from './HighlightedText.module.css';
 
 export interface HighlightedTextProps {
@@ -9,7 +10,10 @@ export interface HighlightedTextProps {
  * Renders `text` with Unicode codepoint-aligned `<mark>` highlights for `matchIndices` returned
  * by `gk-core::search_index`. Keeps `textContent` bit-for-bit identical to `text`.
  */
-export function HighlightedText({ text, matchIndices }: HighlightedTextProps) {
+export const HighlightedText = memo(function HighlightedText({
+  text,
+  matchIndices,
+}: HighlightedTextProps) {
   if (!matchIndices || matchIndices.length === 0) {
     return <>{text}</>;
   }
@@ -53,4 +57,4 @@ export function HighlightedText({ text, matchIndices }: HighlightedTextProps) {
       )}
     </>
   );
-}
+});

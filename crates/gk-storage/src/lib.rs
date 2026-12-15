@@ -28,6 +28,10 @@ pub struct AppConfig {
     pub hotkey: String,
     #[serde(default = "default_position_mode")]
     pub position_mode: String,
+    #[serde(default = "default_display_mode")]
+    pub display_mode: String,
+    #[serde(default = "default_theme")]
+    pub theme: String,
     #[serde(default)]
     pub respond_in_fullscreen: bool,
     #[serde(default)]
@@ -44,6 +48,14 @@ fn default_position_mode() -> String {
     "center".to_owned()
 }
 
+fn default_display_mode() -> String {
+    "inline".to_owned()
+}
+
+fn default_theme() -> String {
+    "system".to_owned()
+}
+
 fn default_locale() -> String {
     "zh-CN".to_owned()
 }
@@ -54,6 +66,8 @@ impl Default for AppConfig {
             version: CONFIG_SCHEMA_VERSION,
             hotkey: default_hotkey(),
             position_mode: default_position_mode(),
+            display_mode: default_display_mode(),
+            theme: default_theme(),
             respond_in_fullscreen: false,
             autostart_prompted: false,
             locale: default_locale(),
@@ -136,5 +150,14 @@ mod tests {
         let loaded = load_config(&path);
         assert_eq!(loaded, cfg);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn deserializes_legacy_config_with_new_defaults() {
+        let legacy =
+            r#"{"version":1,"hotkey":"Alt+Space","positionMode":"center","locale":"zh-CN"}"#;
+        let cfg: AppConfig = serde_json::from_str(legacy).expect("legacy config parses");
+        assert_eq!(cfg.display_mode, "inline");
+        assert_eq!(cfg.theme, "system");
     }
 }

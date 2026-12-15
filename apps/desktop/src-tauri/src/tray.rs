@@ -154,7 +154,11 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
                     }
                 }
                 MENU_SETTINGS_ID => {
-                    tracing::info!("settings window requested from tray menu (scheduled for M08)");
+                    if let Err(err) =
+                        crate::window::settings::open_settings_window(app_handle, None)
+                    {
+                        tracing::warn!(%err, "failed to open settings window from tray menu");
+                    }
                 }
                 MENU_AUTOSTART_ID => {
                     if let Err(err) = crate::autostart::toggle(app_handle) {
@@ -162,7 +166,11 @@ pub fn setup_tray(app: &AppHandle, locale: &str) -> anyhow::Result<()> {
                     }
                 }
                 MENU_ABOUT_ID => {
-                    tracing::info!(banner = %crate::workspace_banner(), "about Glaykuku requested");
+                    if let Err(err) =
+                        crate::window::settings::open_settings_window(app_handle, Some("about"))
+                    {
+                        tracing::warn!(%err, "failed to open about settings tab from tray menu");
+                    }
                 }
                 MENU_QUIT_ID => {
                     tracing::info!("quit requested from tray menu");
@@ -202,6 +210,17 @@ pub fn refresh_tray_icon_for_theme(app: &AppHandle, taskbar_is_light: bool) {
         if let Err(err) = tray.set_icon(Some(icon)) {
             tracing::warn!(%err, "failed to update tray icon after theme change");
         }
+    }
+}
+
+/// Refreshes the tray tooltip after rebinding the global hotkey at runtime.
+pub fn refresh_tray_tooltip(app: &AppHandle, hotkey: &str) {
+    let Some(tray) = app.tray_by_id(TRAY_ICON_ID) else {
+        return;
+    };
+    let tooltip = format!("Glaykuku ({hotkey})");
+    if let Err(err) = tray.set_tooltip(Some(&tooltip)) {
+        tracing::debug!(%err, "failed to refresh tray tooltip");
     }
 }
 

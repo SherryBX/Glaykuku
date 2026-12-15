@@ -94,6 +94,104 @@ pub struct QueryResults {
     pub hint: Option<String>,
 }
 
+/// Full user settings snapshot synchronized between backend config, Bar, and Settings window.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct AppSettings {
+    pub hotkey: String,
+    pub position_mode: String,
+    pub display_mode: String,
+    pub theme: String,
+    pub locale: String,
+    pub autostart: bool,
+    pub respond_in_fullscreen: bool,
+    pub app_version: String,
+}
+
+/// Partial update payload accepted by [`update_settings`].
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateSettingsPatch {
+    pub hotkey: Option<String>,
+    pub position_mode: Option<String>,
+    pub display_mode: Option<String>,
+    pub theme: Option<String>,
+    pub locale: Option<String>,
+    pub autostart: Option<bool>,
+    pub respond_in_fullscreen: Option<bool>,
+}
+
+/// Emitted when an external entry point (e.g. tray "About") asks an open Settings window to jump.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type, tauri_specta::Event,
+)]
+#[serde(rename_all = "camelCase")]
+pub struct SettingsNavigated {
+    pub section: String,
+}
+
+fn validate_settings_patch(patch: &UpdateSettingsPatch) -> Result<(), AppError> {
+    if let Some(mode) = &patch.position_mode {
+        if !matches!(mode.as_str(), "center" | "top28") {
+            return Err(AppError::invalid_argument(format!(
+                "unsupported position_mode '{mode}' (expected 'center' or 'top28')"
+            )));
+        }
+    }
+    if let Some(mode) = &patch.display_mode {
+        if !matches!(mode.as_str(), "inline" | "panel") {
+            return Err(AppError::invalid_argument(format!(
+                "unsupported display_mode '{mode}' (expected 'inline' or 'panel')"
+            )));
+        }
+    }
+    if let Some(theme) = &patch.theme {
+        if !matches!(theme.as_str(), "system" | "dark" | "light") {
+            return Err(AppError::invalid_argument(format!(
+                "unsupported theme '{theme}' (expected 'system', 'dark', or 'light')"
+            )));
+        }
+    }
+    if let Some(locale) = &patch.locale {
+        if !matches!(locale.as_str(), "zh-CN" | "en") {
+            return Err(AppError::invalid_argument(format!(
+                "unsupported locale '{locale}' (expected 'zh-CN' or 'en')"
+            )));
+        }
+    }
+    if let Some(hotkey) = &patch.hotkey {
+        let trimmed = hotkey.trim();
+        if trimmed.is_empty() {
+            return Err(AppError::invalid_argument("hotkey must not be empty"));
+        }
+        if crate::hotkey::is_forbidden_hotkey(trimmed) {
+            return Err(AppError::invalid_argument(
+                "Ctrl+Space conflicts with Chinese IME switching and cannot be bound",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn build_app_settings(
+    cfg: &gk_storage::AppConfig,
+    active_hotkey: Option<String>,
+    autostart_enabled: bool,
+) -> AppSettings {
+    AppSettings {
+        hotkey: active_hotkey.unwrap_or_else(|| cfg.hotkey.clone()),
+        position_mode: cfg.position_mode.clone(),
+        display_mode: cfg.display_mode.clone(),
+        theme: cfg.theme.clone(),
+        locale: cfg.locale.clone(),
+        autostart: autostart_enabled,
+        respond_in_fullscreen: cfg.respond_in_fullscreen,
+        app_version: env!("CARGO_PKG_VERSION").to_owned(),
+    }
+}
+
 impl From<QueryBatch> for QueryResults {
     fn from(batch: QueryBatch) -> Self {
         Self {
@@ -232,6 +330,94 @@ pub async fn refresh_index(state: State<'_, AppState>) -> Result<(), AppError> {
         apps.refresh_index().await;
     }
     Ok(())
+}
+
+/// Opens the native Settings window (or focuses it if already open), optionally jumping to a tab.
+///
+/// # Errors
+/// Returns [`AppError`] if the Settings window cannot be created or focused.
+#[tauri::command]
+pub fn open_settings(app: AppHandle, section: Option<String>) -> Result<(), AppError> {
+    crate::window::settings::open_settings_window(&app, section.as_deref())
+}
+
+/// Reads the active persisted Glaykuku settings snapshot.
+#[tauri::command]
+pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> AppSettings {
+    let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+    build_app_settings(
+        &cfg,
+        state.hotkey.active_shortcut(),
+        crate::autostart::is_enabled(&app),
+    )
+}
+
+/// Validates, persists, and broadcasts live user preference updates across Bar and Settings.
+///
+/// # Errors
+/// Returns [`AppError`] if any setting value is invalid, hotkey rebinding fails, or saving config fails.
+#[tauri::command]
+pub fn update_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    patch: UpdateSettingsPatch,
+) -> Result<AppSettings, AppError> {
+    use tauri_specta::Event as _;
+
+    validate_settings_patch(&patch)?;
+
+    let cfg_path = gk_storage::default_config_path();
+    let mut cfg = gk_storage::load_config(&cfg_path);
+
+    if let Some(new_hotkey) = &patch.hotkey {
+        let trimmed = new_hotkey.trim();
+        let current = state
+            .hotkey
+            .active_shortcut()
+            .unwrap_or_else(|| cfg.hotkey.clone());
+        if !current.eq_ignore_ascii_case(trimmed) {
+            let bound = state.hotkey.rebind(&app, trimmed)?;
+            cfg.hotkey = bound.clone();
+            crate::tray::refresh_tray_tooltip(&app, &bound);
+        }
+    }
+
+    if let Some(autostart_enabled) = patch.autostart {
+        crate::autostart::set_enabled(&app, autostart_enabled)?;
+    }
+
+    if let Some(position_mode) = patch.position_mode {
+        cfg.position_mode = position_mode;
+    }
+    if let Some(display_mode) = patch.display_mode {
+        cfg.display_mode = display_mode;
+    }
+    if let Some(theme) = patch.theme {
+        cfg.theme = theme;
+    }
+    if let Some(locale) = patch.locale {
+        cfg.locale = locale;
+    }
+    if let Some(respond) = patch.respond_in_fullscreen {
+        cfg.respond_in_fullscreen = respond;
+    }
+
+    gk_storage::save_config(&cfg_path, &cfg)
+        .map_err(|err| AppError::internal(format!("failed to save config.json: {err}")))?;
+
+    state.bar.invalidate_runtime_caches();
+    crate::window::settings::sync_settings_window_theme(&app, &cfg.theme);
+
+    let snapshot = build_app_settings(
+        &cfg,
+        state.hotkey.active_shortcut(),
+        crate::autostart::is_enabled(&app),
+    );
+    if let Err(err) = snapshot.emit(&app) {
+        tracing::debug!(%err, "failed to broadcast app-settings update");
+    }
+
+    Ok(snapshot)
 }
 
 /// Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.
@@ -406,5 +592,41 @@ mod tests {
         let err = log_frontend_error("error".to_owned(), "  ".to_owned(), None, None)
             .expect_err("blank error message must fail");
         assert_eq!(err.code, "INVALID_ARGUMENT");
+    }
+
+    #[test]
+    fn settings_patch_validation_accepts_valid_and_rejects_forbidden_inputs() {
+        let valid = UpdateSettingsPatch {
+            hotkey: Some("Alt+Q".to_owned()),
+            position_mode: Some("top28".to_owned()),
+            display_mode: Some("panel".to_owned()),
+            theme: Some("light".to_owned()),
+            locale: Some("en".to_owned()),
+            autostart: Some(true),
+            respond_in_fullscreen: Some(false),
+        };
+        assert!(validate_settings_patch(&valid).is_ok());
+
+        let forbidden_hotkey = UpdateSettingsPatch {
+            hotkey: Some("Ctrl+Space".to_owned()),
+            ..UpdateSettingsPatch::default()
+        };
+        assert_eq!(
+            validate_settings_patch(&forbidden_hotkey)
+                .expect_err("Ctrl+Space must be rejected")
+                .code,
+            "INVALID_ARGUMENT"
+        );
+
+        let bad_theme = UpdateSettingsPatch {
+            theme: Some("neon".to_owned()),
+            ..UpdateSettingsPatch::default()
+        };
+        assert_eq!(
+            validate_settings_patch(&bad_theme)
+                .expect_err("invalid theme must be rejected")
+                .code,
+            "INVALID_ARGUMENT"
+        );
     }
 }

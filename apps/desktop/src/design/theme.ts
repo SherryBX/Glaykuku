@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { events, getAppearance, type AppearanceState } from '../ipc/client';
 
 export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = 'system' | 'dark' | 'light';
 
 const DARK_SURFACE_HEX = '#1C1D22';
 const LIGHT_SURFACE_HEX = '#F4F6FA';
@@ -98,13 +99,20 @@ export function resolveReadableAccent(accentHex: string, theme: ThemeMode): stri
 }
 
 /**
- * Applies a backend [`AppearanceState`] snapshot to `document.documentElement`.
+ * Applies a backend [`AppearanceState`] snapshot to `document.documentElement`,
+ * honoring an explicit user theme override (`'dark'` | `'light'`) when set.
  */
 export function applyAppearanceToDocument(
   appearance: AppearanceState,
   root: HTMLElement = document.documentElement,
+  themePreference: ThemePreference = 'system',
 ): void {
-  const theme: ThemeMode = appearance.theme === 'light' ? 'light' : 'dark';
+  const theme: ThemeMode =
+    themePreference === 'light' || themePreference === 'dark'
+      ? themePreference
+      : appearance.theme === 'light'
+        ? 'light'
+        : 'dark';
   root.dataset['theme'] = theme;
   root.dataset['backdrop'] = appearance.backdropKind;
   root.dataset['reducedTransparency'] = String(
@@ -128,7 +136,23 @@ function isTauriRuntime(): boolean {
 /**
  * Subscribes to Windows appearance updates and syncs initial theme, accent, and degradation flags.
  */
-export function useSystemAppearance(): void {
+export function useSystemAppearance(themePreference: ThemePreference = 'system'): void {
+  const prefRef = useRef<ThemePreference>(themePreference);
+  const lastAppearanceRef = useRef<AppearanceState | null>(null);
+  prefRef.current = themePreference;
+
+  useEffect(() => {
+    if (lastAppearanceRef.current) {
+      applyAppearanceToDocument(
+        lastAppearanceRef.current,
+        document.documentElement,
+        themePreference,
+      );
+    } else if (themePreference === 'dark' || themePreference === 'light') {
+      document.documentElement.dataset['theme'] = themePreference;
+    }
+  }, [themePreference]);
+
   useEffect(() => {
     if (!isTauriRuntime()) {
       return undefined;
@@ -141,11 +165,13 @@ export function useSystemAppearance(): void {
     const init = async () => {
       const initial = await getAppearance();
       if (!signal.aborted) {
-        applyAppearanceToDocument(initial);
+        lastAppearanceRef.current = initial;
+        applyAppearanceToDocument(initial, document.documentElement, prefRef.current);
       }
       const stop = await events.appearanceState.listen((event) => {
         if (!signal.aborted) {
-          applyAppearanceToDocument(event.payload);
+          lastAppearanceRef.current = event.payload;
+          applyAppearanceToDocument(event.payload, document.documentElement, prefRef.current);
         }
       });
       if (signal.aborted) {

@@ -269,6 +269,8 @@ pub struct BarController {
     blur_generation: AtomicU64,
     move_generation: AtomicU64,
     dragging: AtomicBool,
+    cached_backdrop_env: Mutex<Option<BackdropEnvironment>>,
+    cached_position_mode: Mutex<Option<PositionMode>>,
     frontend_ready: AtomicBool,
     ready_signal: (Mutex<bool>, Condvar),
 }
@@ -307,6 +309,8 @@ impl BarController {
             blur_generation: AtomicU64::new(0),
             move_generation: AtomicU64::new(0),
             dragging: AtomicBool::new(false),
+            cached_backdrop_env: Mutex::new(None),
+            cached_position_mode: Mutex::new(None),
             frontend_ready: AtomicBool::new(false),
             ready_signal: (Mutex::new(false), Condvar::new()),
         }
@@ -450,6 +454,45 @@ impl BarController {
         self.positioner.invalidate_cache();
     }
 
+    /// Invalidates cached appearance environment and position config (e.g. on `WM_SETTINGCHANGE`).
+    pub fn invalidate_runtime_caches(&self) {
+        *self
+            .cached_backdrop_env
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        *self
+            .cached_position_mode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+
+    fn backdrop_environment(&self) -> BackdropEnvironment {
+        let mut guard = self
+            .cached_backdrop_env
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(env) = *guard {
+            return env;
+        }
+        let fresh = current_backdrop_environment();
+        *guard = Some(fresh);
+        fresh
+    }
+
+    fn position_mode(&self) -> PositionMode {
+        let mut guard = self
+            .cached_position_mode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(mode) = *guard {
+            return mode;
+        }
+        let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+        let mode = PositionMode::from_config_str(&cfg.position_mode);
+        *guard = Some(mode);
+        mode
+    }
+
     /// Returns `true` if the desktop foreground window belongs to Glaykuku (bar, flyout, settings).
     #[must_use]
     pub fn foreground_belongs_to_self(&self) -> bool {
@@ -539,8 +582,7 @@ impl BarController {
                         self.lock_machine().abort_show();
                         return Err(AppError::new("WINDOW_NOT_FOUND", "bar window not found"));
                     };
-                    let cfg = gk_storage::load_config(&gk_storage::default_config_path());
-                    let mode = PositionMode::from_config_str(&cfg.position_mode);
+                    let mode = self.position_mode();
                     let (bar_rect, scale) =
                         match self.positioner.position_before_show(&window, mode) {
                             Ok(result) => result,
@@ -557,7 +599,7 @@ impl BarController {
                                 )
                             }
                         };
-                    let backdrop_env = current_backdrop_environment();
+                    let backdrop_env = self.backdrop_environment();
                     let env_override = std::env::var("GK_BACKDROP").ok();
                     let backdrop_kind =
                         select_backdrop_kind(env_override.as_deref(), None, backdrop_env);
@@ -692,28 +734,33 @@ impl BarController {
             .map_err(|err| AppError::internal(format!("failed to drag bar window: {err}")));
         self.dragging.store(false, Ordering::Release);
         if let Ok(pos) = window.outer_position() {
-            self.on_window_moved(app, pos.x, pos.y);
+            self.schedule_backdrop_refresh(app, pos.x, pos.y, Duration::from_millis(16));
         }
         drag_res
     }
 
-    /// Refreshes the frosted-glass desktop snapshot after the user drags the visible bar window.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    /// Refreshes the frosted-glass desktop snapshot once window movement settles (never mid-drag).
     pub fn on_window_moved(&self, app: &AppHandle, win_x: i32, win_y: i32) {
-        if self.state() != BarState::Visible {
+        if self.state() != BarState::Visible || self.dragging.load(Ordering::Acquire) {
             return;
         }
+        self.schedule_backdrop_refresh(app, win_x, win_y, Duration::from_millis(90));
+    }
+
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    fn schedule_backdrop_refresh(&self, app: &AppHandle, win_x: i32, win_y: i32, delay: Duration) {
         let gen = self.move_generation.fetch_add(1, Ordering::AcqRel) + 1;
         let app_handle = app.clone();
         tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(32)).await;
+            tokio::time::sleep(delay).await;
             let state = app_handle.state::<AppState>();
             if state.bar.move_generation.load(Ordering::Acquire) != gen
                 || state.bar.state() != BarState::Visible
+                || state.bar.dragging.load(Ordering::Acquire)
             {
                 return;
             }
-            let backdrop_env = current_backdrop_environment();
+            let backdrop_env = state.bar.backdrop_environment();
             let env_override = std::env::var("GK_BACKDROP").ok();
             let backdrop_kind = select_backdrop_kind(env_override.as_deref(), None, backdrop_env);
             if backdrop_kind != BackdropKind::Snapshot {

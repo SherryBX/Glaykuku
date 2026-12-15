@@ -23,6 +23,7 @@ export interface SearchInputProps {
   onExecuteFlyoutAction?: () => void;
   onQuickExecuteIndex?: (index: number) => void;
   onCopyCandidate?: () => void;
+  onOpenSettings?: () => void;
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 }
 
@@ -38,6 +39,7 @@ export function SearchInput({
   onExecuteFlyoutAction,
   onQuickExecuteIndex,
   onCopyCandidate,
+  onOpenSettings,
   onKeyDown,
 }: SearchInputProps) {
   const t = useT();
@@ -68,9 +70,15 @@ export function SearchInput({
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
-    setQuery(nextValue);
-    if (!composingRef.current) {
-      onQueryChange?.(nextValue);
+    if (!composingRef.current && onQueryChange) {
+      // Let `onQueryChange` (`beginQuery`) perform one atomic store update; fall back to `setQuery`
+      // only if a custom/test callback did not update the store itself.
+      onQueryChange(nextValue);
+      if (useBarStore.getState().query !== nextValue) {
+        setQuery(nextValue);
+      }
+    } else {
+      setQuery(nextValue);
     }
   };
 
@@ -96,8 +104,14 @@ export function SearchInput({
     }, 0);
 
     const committed = event.currentTarget.value;
-    setQuery(committed);
-    onQueryChange?.(committed);
+    if (onQueryChange) {
+      onQueryChange(committed);
+      if (useBarStore.getState().query !== committed) {
+        setQuery(committed);
+      }
+    } else {
+      setQuery(committed);
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -148,6 +162,7 @@ export function SearchInput({
       ...(onExecuteFlyoutAction ? { onExecuteFlyoutAction } : {}),
       ...(onQuickExecuteIndex ? { onQuickExecuteIndex } : {}),
       ...(onCopyCandidate ? { onCopyCandidate } : {}),
+      ...(onOpenSettings ? { onOpenSettings } : {}),
     });
     if (!result.handled) {
       onKeyDown?.(event);

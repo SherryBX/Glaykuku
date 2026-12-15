@@ -40,6 +40,7 @@ export interface KeyboardDispatchContext {
   onExecuteFlyoutAction?: () => void;
   onQuickExecuteIndex?: (index: number) => void;
   onCopyCandidate?: () => void;
+  onOpenSettings?: () => void;
 }
 
 export type KeyboardDispatchAction =
@@ -58,6 +59,7 @@ export type KeyboardDispatchAction =
   | 'execute-flyout'
   | 'quick-execute'
   | 'copy-candidate'
+  | 'open-settings'
   | 'unhandled';
 
 export interface KeyboardDispatchResult {
@@ -128,6 +130,13 @@ export function dispatchBarKeyDown(
     }
     ctx.onHideBar('esc');
     return { handled: true, action: 'hide-bar' };
+  }
+
+  // 1b. Ctrl+, opens native Settings window
+  if (hasCtrl && event.key === ',' && ctx.onOpenSettings) {
+    event.preventDefault();
+    ctx.onOpenSettings();
+    return { handled: true, action: 'open-settings' };
   }
 
   // 2. ActionFlyout modal keyboard scope

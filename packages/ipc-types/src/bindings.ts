@@ -70,6 +70,22 @@ export const commands = {
 	/** Triggers an immediate background refresh of installed Windows applications. */
 	refreshIndex: (options?: InvokeOptions) => __TAURI_INVOKE<null>("refresh_index", undefined, options),
 	/**
+	 * Opens the native Settings window (or focuses it if already open), optionally jumping to a tab.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if the Settings window cannot be created or focused.
+	 */
+	openSettings: (section: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("open_settings", { section }, options),
+	/** Reads the active persisted Glaykuku settings snapshot. */
+	getSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettings>("get_settings", undefined, options),
+	/**
+	 * Validates, persists, and broadcasts live user preference updates across Bar and Settings.
+	 * 
+	 * # Errors
+	 * Returns [`AppError`] if any setting value is invalid, hotkey rebinding fails, or saving config fails.
+	 */
+	updateSettings: (patch: UpdateSettingsPatch_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettings>("update_settings", { patch }, options),
+	/**
 	 * Debug-only helper to inject simulated latency (ms) into a provider for slow-provider UI testing.
 	 * 
 	 * # Errors
@@ -89,11 +105,13 @@ export const commands = {
 
 /** Events */
 export const events = {
+	appSettings: makeEvent<AppSettings, AppSettings>("app-settings"),
 	appearanceState: makeEvent<AppearanceState, AppearanceState>("appearance-state"),
 	backdropUpdated: makeEvent<BackdropUpdated_Serialize, BackdropUpdated_Deserialize>("backdrop-updated"),
 	barHidden: makeEvent<BarHidden, BarHidden>("bar-hidden"),
 	barShown: makeEvent<BarShown_Serialize, BarShown_Deserialize>("bar-shown"),
 	queryResults: makeEvent<QueryResults_Serialize, QueryResults_Deserialize>("query-results"),
+	settingsNavigated: makeEvent<SettingsNavigated, SettingsNavigated>("settings-navigated"),
 };
 
 /** Built-in Tauri events */
@@ -171,6 +189,18 @@ export type Action_Serialize = {
 export type AppError = {
 	code: string,
 	message: string,
+};
+
+/**  Full user settings snapshot synchronized between backend config, Bar, and Settings window. */
+export type AppSettings = {
+	hotkey: string,
+	positionMode: string,
+	displayMode: string,
+	theme: string,
+	locale: string,
+	autostart: boolean,
+	respondInFullscreen: boolean,
+	appVersion: string,
 };
 
 /**  Complete appearance snapshot pushed to the frontend via `appearance-changed` and `get_appearance`. */
@@ -393,6 +423,36 @@ export type ResultView =
 "inline" | 
 /**  Expands smoothly into a detached `680×(56+420)` panel view on execution (clipboard, AI, plugins). */
 "detached";
+
+/**  Emitted when an external entry point (e.g. tray "About") asks an open Settings window to jump. */
+export type SettingsNavigated = {
+	section: string,
+};
+
+/**  Partial update payload accepted by [`update_settings`]. */
+export type UpdateSettingsPatch = UpdateSettingsPatch_Serialize | UpdateSettingsPatch_Deserialize;
+
+/**  Partial update payload accepted by [`update_settings`]. */
+export type UpdateSettingsPatch_Deserialize = {
+	hotkey?: string | null,
+	positionMode?: string | null,
+	displayMode?: string | null,
+	theme?: string | null,
+	locale?: string | null,
+	autostart?: boolean | null,
+	respondInFullscreen?: boolean | null,
+};
+
+/**  Partial update payload accepted by [`update_settings`]. */
+export type UpdateSettingsPatch_Serialize = {
+	hotkey: string | null,
+	positionMode: string | null,
+	displayMode: string | null,
+	theme: string | null,
+	locale: string | null,
+	autostart: boolean | null,
+	respondInFullscreen: boolean | null,
+};
 
 /* Tauri Specta runtime */
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;

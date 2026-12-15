@@ -5,6 +5,7 @@ import styles from './AvatarMenu.module.css';
 export interface AvatarMenuProps {
   displayMode: ResultDisplayMode;
   theme: 'dark' | 'light';
+  onOpenSettings?: () => void;
   onToggleDisplayMode: () => void;
   onToggleTheme: () => void;
   onRefreshIndex?: () => void;
@@ -13,11 +14,12 @@ export interface AvatarMenuProps {
 }
 
 /**
- * Native 14px Liquid Glass profile menu opened from the borderless 34px right-side avatar.
+ * Native 12px matte frosted glass profile menu opened from the borderless 34px right-side avatar.
  */
 export function AvatarMenu({
   displayMode,
   theme,
+  onOpenSettings,
   onToggleDisplayMode,
   onToggleTheme,
   onRefreshIndex,
@@ -36,8 +38,39 @@ export function AvatarMenu({
       >
         <span className="gk-flyout-snapshot-right" aria-hidden="true" />
         <span className="gk-flyout-tint" aria-hidden="true" />
-        <span className="gk-material-sheen" aria-hidden="true" />
         <ul className={styles.list}>
+          {onOpenSettings ? (
+            <>
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.itemButton}
+                  data-testid="gk-avatar-menu-settings"
+                  onClick={onOpenSettings}
+                >
+                  <span className={styles.itemLeading}>
+                    <svg
+                      className={styles.icon}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1Z" />
+                    </svg>
+                    <span>{t('bar.menuSettings')}</span>
+                  </span>
+                  <span className={styles.badge}>Ctrl+,</span>
+                </button>
+              </li>
+              <li role="separator" className={styles.divider} />
+            </>
+          ) : null}
           <li role="none">
             <button
               type="button"
