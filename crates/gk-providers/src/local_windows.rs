@@ -330,7 +330,12 @@ impl Provider for WindowsAppsProvider {
                 let app = &hit.doc.payload;
                 let item_id = ResultItem::make_id(self.id(), &app.key);
                 let frecency_score = self.frecency.score_for_query(q_text, &item_id, now);
-                let (exact, prefix) = detect_exact_and_prefix(q_text, &app.title);
+                let (mut exact, mut prefix) = detect_exact_and_prefix(q_text, &app.title);
+                for alias in &hit.doc.aliases {
+                    let (a_exact, a_prefix) = detect_exact_and_prefix(q_text, &alias.title);
+                    exact |= a_exact;
+                    prefix |= a_prefix;
+                }
                 let ctx_boost = compute_context_boost(query.active_app.as_deref(), self.id());
                 let base_score = compute_composite_score(
                     &RankingSignals {
@@ -440,10 +445,19 @@ impl Provider for WindowsAppsProvider {
     }
 }
 
-fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
+fn infer_app_metadata(
+    name: &str,
+    extra_keywords: &[String],
+) -> (&'static str, Vec<String>, Vec<String>, Option<&'static str>) {
     let l = name.to_lowercase();
+    let has_kw = |needle: &str| {
+        extra_keywords
+            .iter()
+            .any(|k| k.eq_ignore_ascii_case(needle) || k.to_lowercase().contains(needle))
+    };
     let mut aliases: Vec<String> = Vec::new();
     let mut kw: Vec<String> = Vec::new();
+    let mut localized_label: Option<&'static str> = None;
 
     let icon = if l.contains("visual studio code") || l == "code" {
         aliases.extend([
@@ -453,6 +467,50 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         ]);
         kw.extend(["editor".to_owned(), "ide".to_owned()]);
         "code"
+    } else if l.contains("微信开发者工具")
+        || l.contains("wechat devtools")
+        || l.contains("wechatwebdevtools")
+    {
+        aliases.extend([
+            "wxkfz".to_owned(),
+            "devtools".to_owned(),
+            "小程序".to_owned(),
+        ]);
+        kw.extend(["ide".to_owned(), "dev".to_owned(), "miniprogram".to_owned()]);
+        "code"
+    } else if l.contains("企业微信")
+        || l.contains("wxwork")
+        || l.contains("wecom")
+        || has_kw("wxwork")
+    {
+        aliases.extend([
+            "企业微信".to_owned(),
+            "企微".to_owned(),
+            "wxwork".to_owned(),
+            "wecom".to_owned(),
+            "qywx".to_owned(),
+        ]);
+        kw.push("chat".to_owned());
+        "message"
+    } else if l == "weixin"
+        || l == "wechat"
+        || l == "微信"
+        || l.contains("weixin")
+        || l.contains("wechat")
+        || has_kw("weixin")
+        || has_kw("wechat")
+    {
+        aliases.extend([
+            "微信".to_owned(),
+            "WeChat".to_owned(),
+            "Weixin".to_owned(),
+            "wx".to_owned(),
+        ]);
+        kw.push("chat".to_owned());
+        if l == "weixin" || l == "wechat" {
+            localized_label = Some("微信");
+        }
+        "message"
     } else if l.contains("antigravity") {
         aliases.extend(["agy".to_owned(), "ag".to_owned()]);
         kw.extend(["ide".to_owned(), "ai".to_owned(), "code".to_owned()]);
@@ -512,14 +570,11 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         }
         kw.push("browser".to_owned());
         "globe"
-    } else if l.contains("wechat") || l.contains("微信") {
-        aliases.extend(["微信".to_owned(), "WeChat".to_owned(), "wx".to_owned()]);
-        kw.push("chat".to_owned());
-        "message"
-    } else if l.contains("qq") && !l.contains("音乐") && !l.contains("music") {
+    } else if (l == "qq" || l.contains("qq")) && !l.contains("音乐") && !l.contains("music") {
         aliases.extend(["腾讯QQ".to_owned(), "聊天".to_owned()]);
         "message"
-    } else if l.contains("feishu") || l.contains("飞书") || l.contains("lark") {
+    } else if l.contains("feishu") || l.contains("飞书") || l.contains("lark") || has_kw("feishu")
+    {
         aliases.extend([
             "飞书".to_owned(),
             "Feishu".to_owned(),
@@ -527,7 +582,7 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
             "lark".to_owned(),
         ]);
         "message"
-    } else if l.contains("dingtalk") || l.contains("钉钉") {
+    } else if l.contains("dingtalk") || l.contains("钉钉") || has_kw("dingtalk") {
         aliases.extend(["钉钉".to_owned(), "DingTalk".to_owned(), "dd".to_owned()]);
         "message"
     } else if l.contains("telegram") || l.contains("discord") || l.contains("slack") {
@@ -560,12 +615,20 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         || l.contains("listen1")
         || l.contains("酷狗")
     {
-        if l.contains("网易云") || l.contains("netease") || l.contains("cloudmusic") {
+        if l.contains("网易云")
+            || l.contains("netease")
+            || l.contains("cloudmusic")
+            || has_kw("cloudmusic")
+        {
             aliases.extend([
                 "网易云音乐".to_owned(),
+                "网易云".to_owned(),
                 "wyy".to_owned(),
                 "cloudmusic".to_owned(),
             ]);
+        }
+        if l.contains("qq音乐") || l.contains("qqmusic") || has_kw("qqmusic") {
+            aliases.extend(["QQ音乐".to_owned(), "qqyy".to_owned(), "qqmusic".to_owned()]);
         }
         "music"
     } else if l.contains("会议")
@@ -671,8 +734,16 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         if l.contains("utools") {
             aliases.push("ut".to_owned());
         }
-        if l.contains("百度网盘") {
-            aliases.extend(["bdwp".to_owned(), "baidu".to_owned()]);
+        if l.contains("百度网盘") || l.contains("baidunetdisk") || has_kw("baidunetdisk") {
+            aliases.extend([
+                "百度网盘".to_owned(),
+                "网盘".to_owned(),
+                "bdwp".to_owned(),
+                "baidu".to_owned(),
+            ]);
+        }
+        if l.contains("夸克") || l.contains("quark") || has_kw("quark") {
+            aliases.extend(["夸克网盘".to_owned(), "夸克".to_owned(), "kkwp".to_owned()]);
         }
         if l.contains("战网") || l.contains("battle.net") {
             aliases.extend(["battlenet".to_owned(), "暴雪".to_owned()]);
@@ -700,7 +771,7 @@ fn infer_app_metadata(name: &str) -> (&'static str, Vec<String>, Vec<String>) {
         "spark"
     };
 
-    (icon, aliases, kw)
+    (icon, aliases, kw, localized_label)
 }
 
 /// Filters out uninstallers, help docs, web links, updaters, and internal helper executables.
@@ -1113,7 +1184,8 @@ fn add_builtin_system_tools(
 fn finalize_merged_apps(entries: Vec<MergedAppBuilder>) -> SearchIndex<AppEntry> {
     let mut docs = Vec::with_capacity(entries.len());
     for (i, item) in entries.into_iter().enumerate() {
-        let (icon_name, mut meta_aliases, mut meta_kw) = infer_app_metadata(&item.title);
+        let (icon_name, mut meta_aliases, mut meta_kw, localized_label) =
+            infer_app_metadata(&item.title, &item.keywords);
         for a in item.aliases {
             if !meta_aliases.iter().any(|x| x.eq_ignore_ascii_case(&a)) {
                 meta_aliases.push(a);
@@ -1124,11 +1196,15 @@ fn finalize_merged_apps(entries: Vec<MergedAppBuilder>) -> SearchIndex<AppEntry>
                 meta_kw.push(k);
             }
         }
+        let subtitle = match localized_label {
+            Some(label) => format!("{label} · {}", item.subtitle),
+            None => item.subtitle,
+        };
         let title_copy = item.title.clone();
         let entry = AppEntry {
             key: format!("app_{i}"),
             title: item.title,
-            subtitle: item.subtitle,
+            subtitle,
             launch_target: item.launch_target,
             reveal_path: item.reveal_path,
             icon_path: item.icon_path,
@@ -2634,6 +2710,67 @@ mod tests {
             app_items.first().map(|i| i.provider_id.as_str()),
             Some("apps"),
             "app candidate should rank #1 before settings/files"
+        );
+    }
+
+    #[test]
+    fn weixin_v4_matches_chinese_alias_and_outranks_devtools_and_wxwork() {
+        let idx = finalize_merged_apps(vec![
+            MergedAppBuilder {
+                title: "Weixin".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"D:\Weixin\Weixin.exe".to_owned(),
+                reveal_path: Some(r"D:\Weixin\Weixin.exe".to_owned()),
+                icon_path: Some(r"D:\Weixin\Weixin.exe".to_owned()),
+                aliases: Vec::new(),
+                keywords: vec!["weixin".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+            MergedAppBuilder {
+                title: "微信开发者工具".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"D:\WeChatDevTools\微信开发者工具.exe".to_owned(),
+                reveal_path: None,
+                icon_path: None,
+                aliases: Vec::new(),
+                keywords: Vec::new(),
+                priority: 0.98,
+                can_elevate: true,
+            },
+            MergedAppBuilder {
+                title: "企业微信".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"D:\WXWork\WXWork.exe".to_owned(),
+                reveal_path: None,
+                icon_path: None,
+                aliases: Vec::new(),
+                keywords: vec!["wxwork".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+        ]);
+
+        for q in ["微信", "wx", "wechat", "weixin"] {
+            let compiled = CompiledSearchQuery::compile(q).expect("query compiles");
+            let hits = idx.search(&compiled, 5, || false);
+            assert_eq!(
+                hits.first().map(|h| h.doc.payload.title.as_str()),
+                Some("Weixin"),
+                "query '{q}' should rank Weixin #1, got {:?}",
+                hits.iter()
+                    .map(|h| (&h.doc.payload.title, h.match_score))
+                    .collect::<Vec<_>>()
+            );
+        }
+
+        // Enterprise WeChat and DevTools stay discoverable via their own queries.
+        let qy = CompiledSearchQuery::compile("企业微信").expect("query compiles");
+        assert_eq!(
+            idx.search(&qy, 5, || false)
+                .first()
+                .map(|h| h.doc.payload.title.as_str()),
+            Some("企业微信")
         );
     }
 }

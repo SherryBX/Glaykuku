@@ -463,24 +463,35 @@ fn scan_uninstall_hive(hive: HKEY, subkey_path: &str, out: &mut Vec<DiscoveredAp
         } else {
             None
         };
+        let install_location = if display_name.is_some() {
+            read_reg_string(item_key, "InstallLocation")
+        } else {
+            None
+        };
         // SAFETY: Closes opened child handle unconditionally.
         unsafe {
             let _ = RegCloseKey(item_key);
         }
 
-        let (Some(name), Some(icon_raw)) = (display_name, display_icon) else {
+        let Some(name) = display_name else {
             continue;
         };
         if should_skip_app_name(&name) {
             continue;
         }
-        let Some(exe_path) = clean_exe_path(&icon_raw) else {
+        let exe_path = display_icon
+            .as_deref()
+            .and_then(clean_exe_path)
+            .filter(|p| Path::new(p).exists())
+            .or_else(|| {
+                install_location
+                    .as_deref()
+                    .and_then(|loc| find_main_exe_in_dir(Path::new(loc), &name))
+            });
+        let Some(exe_path) = exe_path else {
             continue;
         };
         let path_obj = Path::new(&exe_path);
-        if !path_obj.exists() {
-            continue;
-        }
         let stem = path_obj
             .file_stem()
             .and_then(|s| s.to_str())
@@ -629,6 +640,43 @@ fn clean_exe_path(raw: &str) -> Option<String> {
     } else {
         None
     }
+}
+
+/// Searches 1 level inside an Uninstall `InstallLocation` directory for the primary application `.exe`.
+fn find_main_exe_in_dir(dir: &Path, display_name: &str) -> Option<String> {
+    if !dir.is_dir() {
+        return None;
+    }
+    let name_lower = display_name.to_lowercase();
+    let mut fallback: Option<String> = None;
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return None;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_file()
+            || !path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
+        {
+            continue;
+        }
+        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if should_skip_exe_stem(stem) {
+            continue;
+        }
+        let path_str = path.to_string_lossy().into_owned();
+        if name_lower.contains(&stem.to_lowercase()) {
+            return Some(path_str);
+        }
+        if fallback.is_none() {
+            fallback = Some(path_str);
+        }
+    }
+    fallback
 }
 
 #[cfg(test)]

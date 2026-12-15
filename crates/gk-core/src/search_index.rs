@@ -379,8 +379,16 @@ fn score_token_on_doc<T>(
         }
     }
 
-    // 2. Bilingual / localized aliases (weight 0.96)
+    // 2. Bilingual / localized aliases (exact alias matches rank alongside exact titles so
+    // localized names like "微信" -> "Weixin" or "vscode" -> "Visual Studio Code" beat compound prefixes)
     for alias in &doc.aliases {
+        if alias.title.eq_ignore_ascii_case(&tok.raw) {
+            if 0.985 > best_score {
+                best_score = 0.985;
+                best_indices.clear();
+            }
+            continue;
+        }
         if let Some(m) = alias.match_precompiled(
             matcher,
             &tok.raw,
