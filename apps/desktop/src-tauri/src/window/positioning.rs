@@ -50,10 +50,18 @@ impl BarPositioner {
         tracing::debug!("cleared monitor positioning cache");
     }
 
-    /// Computes target physical rectangle for the monitor under the current cursor.
+    /// Computes target physical rectangle for the target monitor (remembered point or active cursor).
     #[must_use]
     pub fn resolve_target_rect(&self, settings: &BarLayoutSettings) -> Option<(PhysicalRect, f64)> {
-        let metrics = self.provider.active_monitor_at_cursor()?;
+        let metrics = match settings.mode {
+            PositionMode::Remembered { x, y } => self
+                .provider
+                .monitor_at_point(x.saturating_add(380), y.saturating_add(52))
+                .or_else(|| self.provider.active_monitor_at_cursor())?,
+            PositionMode::Center | PositionMode::Top28 => {
+                self.provider.active_monitor_at_cursor()?
+            }
+        };
         {
             let mut guard = self
                 .last_metrics
@@ -96,12 +104,24 @@ impl BarPositioner {
             ));
         };
 
-        window
-            .set_size(PhysicalSize::new(rect.width, rect.height))
-            .map_err(|err| AppError::internal(format!("failed to size bar window: {err}")))?;
-        window
-            .set_position(PhysicalPosition::new(rect.x, rect.y))
-            .map_err(|err| AppError::internal(format!("failed to position bar window: {err}")))?;
+        let needs_size = window.outer_size().map_or(true, |sz| {
+            sz.width != rect.width || sz.height != rect.height
+        });
+        if needs_size {
+            window
+                .set_size(PhysicalSize::new(rect.width, rect.height))
+                .map_err(|err| AppError::internal(format!("failed to size bar window: {err}")))?;
+        }
+        let needs_pos = window
+            .outer_position()
+            .map_or(true, |pos| pos.x != rect.x || pos.y != rect.y);
+        if needs_pos {
+            window
+                .set_position(PhysicalPosition::new(rect.x, rect.y))
+                .map_err(|err| {
+                    AppError::internal(format!("failed to position bar window: {err}"))
+                })?;
+        }
 
         let margin_x_px = (gk_core::geometry::WINDOW_MARGIN_X * scale).round() as i32;
         let margin_top_px = (gk_core::geometry::WINDOW_MARGIN_TOP * scale).round() as i32;

@@ -271,6 +271,9 @@ pub struct BarController {
     dragging: AtomicBool,
     cached_backdrop_env: Mutex<Option<BackdropEnvironment>>,
     cached_position_mode: Mutex<Option<PositionMode>>,
+    remembered_position: Mutex<Option<(i32, i32)>>,
+    remembered_loaded: AtomicBool,
+    last_shown_position: Mutex<Option<(i32, i32)>>,
     frontend_ready: AtomicBool,
     ready_signal: (Mutex<bool>, Condvar),
 }
@@ -311,6 +314,9 @@ impl BarController {
             dragging: AtomicBool::new(false),
             cached_backdrop_env: Mutex::new(None),
             cached_position_mode: Mutex::new(None),
+            remembered_position: Mutex::new(None),
+            remembered_loaded: AtomicBool::new(false),
+            last_shown_position: Mutex::new(None),
             frontend_ready: AtomicBool::new(false),
             ready_signal: (Mutex::new(false), Condvar::new()),
         }
@@ -479,7 +485,73 @@ impl BarController {
         fresh
     }
 
+    /// Clears any remembered user-dragged coordinates so the bar returns to its configured mode.
+    pub fn clear_remembered_position(&self) {
+        *self
+            .remembered_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        self.remembered_loaded.store(true, Ordering::Release);
+        *self
+            .cached_position_mode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    }
+
+    /// Records the user's dragged physical outer-window position in memory and persists it off-thread.
+    pub fn record_remembered_position(&self, x: i32, y: i32) {
+        let changed = {
+            let mut guard = self
+                .remembered_position
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let prev = *guard;
+            *guard = Some((x, y));
+            prev != Some((x, y))
+        };
+        self.remembered_loaded.store(true, Ordering::Release);
+        *self
+            .last_shown_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((x, y));
+
+        if !changed {
+            return;
+        }
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn_blocking(move || persist_remembered_position(x, y));
+        }
+    }
+
     fn position_mode(&self) -> PositionMode {
+        if !self.remembered_loaded.load(Ordering::Acquire) {
+            let cfg = gk_storage::load_config(&gk_storage::default_config_path());
+            let mut rem = self
+                .remembered_position
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !self.remembered_loaded.swap(true, Ordering::AcqRel) {
+                *rem = cfg.remembered_x.zip(cfg.remembered_y);
+            }
+            let mut mode_guard = self
+                .cached_position_mode
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *mode_guard = Some(PositionMode::from_config_str(&cfg.position_mode));
+            if let Some((x, y)) = *rem {
+                return PositionMode::Remembered { x, y };
+            }
+            return mode_guard.unwrap_or(PositionMode::Center);
+        }
+
+        if let Some((x, y)) = *self
+            .remembered_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        {
+            return PositionMode::Remembered { x, y };
+        }
+
         let mut guard = self
             .cached_position_mode
             .lock()
@@ -599,6 +671,13 @@ impl BarController {
                                 )
                             }
                         };
+                    if let Ok(pos) = window.outer_position() {
+                        *self
+                            .last_shown_position
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                            Some((pos.x, pos.y));
+                    }
                     let backdrop_env = self.backdrop_environment();
                     let env_override = std::env::var("GK_BACKDROP").ok();
                     let backdrop_kind =
@@ -662,6 +741,15 @@ impl BarController {
                 }
                 TransitionDirective::StartHide(reason) => {
                     if let Some(window) = app.get_webview_window("bar") {
+                        if let Ok(pos) = window.outer_position() {
+                            let shown = *self
+                                .last_shown_position
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner);
+                            if shown.is_some_and(|p| p != (pos.x, pos.y)) {
+                                self.record_remembered_position(pos.x, pos.y);
+                            }
+                        }
                         if let Err(err) = window.hide() {
                             tracing::warn!(%err, ?reason, "failed to hide bar window");
                         }
@@ -734,15 +822,24 @@ impl BarController {
             .map_err(|err| AppError::internal(format!("failed to drag bar window: {err}")));
         self.dragging.store(false, Ordering::Release);
         if let Ok(pos) = window.outer_position() {
+            self.record_remembered_position(pos.x, pos.y);
             self.schedule_backdrop_refresh(app, pos.x, pos.y, Duration::from_millis(16));
         }
         drag_res
     }
 
-    /// Refreshes the frosted-glass desktop snapshot once window movement settles (never mid-drag).
+    /// Persists user-initiated movement and refreshes the frosted backdrop once movement settles.
     pub fn on_window_moved(&self, app: &AppHandle, win_x: i32, win_y: i32) {
         if self.state() != BarState::Visible || self.dragging.load(Ordering::Acquire) {
             return;
+        }
+        let moved_from_shown = *self
+            .last_shown_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            != Some((win_x, win_y));
+        if moved_from_shown {
+            self.record_remembered_position(win_x, win_y);
         }
         self.schedule_backdrop_refresh(app, win_x, win_y, Duration::from_millis(90));
     }
@@ -784,11 +881,15 @@ impl BarController {
             let frame_res =
                 tokio::task::spawn_blocking(move || snapshot_provider.prepare(bar_rect)).await;
             if let Ok(Ok(BackdropFrame::Image { asset_url })) = frame_res {
-                let _ = BackdropUpdated {
-                    backdrop_kind,
-                    backdrop_url: Some(asset_url),
+                if state.bar.move_generation.load(Ordering::Acquire) == gen
+                    && state.bar.state() == BarState::Visible
+                {
+                    let _ = BackdropUpdated {
+                        backdrop_kind,
+                        backdrop_url: Some(asset_url),
+                    }
+                    .emit(&app_handle);
                 }
-                .emit(&app_handle);
             }
         });
     }
@@ -797,6 +898,19 @@ impl BarController {
         self.machine
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+fn persist_remembered_position(x: i32, y: i32) {
+    let path = gk_storage::default_config_path();
+    let mut cfg = gk_storage::load_config(&path);
+    if cfg.remembered_x == Some(x) && cfg.remembered_y == Some(y) {
+        return;
+    }
+    cfg.remembered_x = Some(x);
+    cfg.remembered_y = Some(y);
+    if let Err(err) = gk_storage::save_config(&path, &cfg) {
+        tracing::debug!(%err, "failed to persist remembered bar position");
     }
 }
 
@@ -988,5 +1102,21 @@ mod tests {
         // Subsequent calls take atomic fast path
         assert!(controller.is_frontend_ready());
         assert!(controller.wait_until_frontend_ready(Duration::from_millis(0)));
+    }
+
+    #[test]
+    fn remembers_dragged_position_and_clears_back_to_configured_mode() {
+        let controller = BarController::new();
+        controller.record_remembered_position(420, 260);
+        assert_eq!(
+            controller.position_mode(),
+            PositionMode::Remembered { x: 420, y: 260 }
+        );
+
+        controller.clear_remembered_position();
+        assert!(!matches!(
+            controller.position_mode(),
+            PositionMode::Remembered { .. }
+        ));
     }
 }

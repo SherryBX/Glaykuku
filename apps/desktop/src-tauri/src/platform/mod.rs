@@ -27,10 +27,16 @@ pub struct MonitorMetrics {
     pub scale: f64,
 }
 
-/// Platform-agnostic query for the monitor containing the mouse cursor.
+/// Platform-agnostic query for monitor work area and DPI scale.
 pub trait MonitorProvider: Send + Sync {
     /// Returns the active monitor work area and DPI scale factor under the current cursor position.
     fn active_monitor_at_cursor(&self) -> Option<MonitorMetrics>;
+
+    /// Returns the monitor work area and DPI scale factor containing physical point `(x, y)`
+    /// (or the nearest monitor if that display was disconnected).
+    fn monitor_at_point(&self, _x: i32, _y: i32) -> Option<MonitorMetrics> {
+        self.active_monitor_at_cursor()
+    }
 }
 
 /// Platform-agnostic foreground window capture, restoration, and focus acquisition.

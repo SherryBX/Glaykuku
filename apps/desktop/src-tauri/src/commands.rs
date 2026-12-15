@@ -102,6 +102,7 @@ pub struct QueryResults {
 pub struct AppSettings {
     pub hotkey: String,
     pub position_mode: String,
+    pub has_remembered_position: bool,
     pub display_mode: String,
     pub theme: String,
     pub locale: String,
@@ -116,6 +117,7 @@ pub struct AppSettings {
 pub struct UpdateSettingsPatch {
     pub hotkey: Option<String>,
     pub position_mode: Option<String>,
+    pub reset_position: Option<bool>,
     pub display_mode: Option<String>,
     pub theme: Option<String>,
     pub locale: Option<String>,
@@ -183,6 +185,7 @@ fn build_app_settings(
     AppSettings {
         hotkey: active_hotkey.unwrap_or_else(|| cfg.hotkey.clone()),
         position_mode: cfg.position_mode.clone(),
+        has_remembered_position: cfg.remembered_x.is_some() && cfg.remembered_y.is_some(),
         display_mode: cfg.display_mode.clone(),
         theme: cfg.theme.clone(),
         locale: cfg.locale.clone(),
@@ -388,6 +391,13 @@ pub fn update_settings(
 
     if let Some(position_mode) = patch.position_mode {
         cfg.position_mode = position_mode;
+        cfg.remembered_x = None;
+        cfg.remembered_y = None;
+        state.bar.clear_remembered_position();
+    } else if patch.reset_position == Some(true) {
+        cfg.remembered_x = None;
+        cfg.remembered_y = None;
+        state.bar.clear_remembered_position();
     }
     if let Some(display_mode) = patch.display_mode {
         cfg.display_mode = display_mode;
@@ -599,6 +609,7 @@ mod tests {
         let valid = UpdateSettingsPatch {
             hotkey: Some("Alt+Q".to_owned()),
             position_mode: Some("top28".to_owned()),
+            reset_position: Some(true),
             display_mode: Some("panel".to_owned()),
             theme: Some("light".to_owned()),
             locale: Some("en".to_owned()),

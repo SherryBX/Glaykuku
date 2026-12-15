@@ -195,6 +195,7 @@ export type AppError = {
 export type AppSettings = {
 	hotkey: string,
 	positionMode: string,
+	hasRememberedPosition: boolean,
 	displayMode: string,
 	theme: string,
 	locale: string,
@@ -436,6 +437,7 @@ export type UpdateSettingsPatch = UpdateSettingsPatch_Serialize | UpdateSettings
 export type UpdateSettingsPatch_Deserialize = {
 	hotkey?: string | null,
 	positionMode?: string | null,
+	resetPosition?: boolean | null,
 	displayMode?: string | null,
 	theme?: string | null,
 	locale?: string | null,
@@ -447,6 +449,7 @@ export type UpdateSettingsPatch_Deserialize = {
 export type UpdateSettingsPatch_Serialize = {
 	hotkey: string | null,
 	positionMode: string | null,
+	resetPosition: boolean | null,
 	displayMode: string | null,
 	theme: string | null,
 	locale: string | null,

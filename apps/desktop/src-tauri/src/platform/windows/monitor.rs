@@ -16,6 +16,48 @@ const STANDARD_DPI: f64 = 96.0;
 #[derive(Debug, Default, Clone, Copy)]
 pub struct WindowsMonitorProvider;
 
+fn query_monitor_for_point(point: POINT) -> Option<MonitorMetrics> {
+    // SAFETY: `MonitorFromPoint` is safe with any `POINT` and `MONITOR_DEFAULTTONEAREST`.
+    let hmonitor = unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) };
+    if hmonitor.is_invalid() {
+        tracing::warn!("MonitorFromPoint returned invalid HMONITOR");
+        return None;
+    }
+
+    let mut info = MONITORINFO {
+        cbSize: u32::try_from(std::mem::size_of::<MONITORINFO>()).unwrap_or(40),
+        ..Default::default()
+    };
+    // SAFETY: `hmonitor` is a valid non-null handle and `info.cbSize` is initialized.
+    let got_info = unsafe { GetMonitorInfoW(hmonitor, &raw mut info) };
+    if !got_info.as_bool() {
+        tracing::warn!("GetMonitorInfoW failed");
+        return None;
+    }
+
+    let mut dpi_x = 96u32;
+    let mut dpi_y = 96u32;
+    // SAFETY: `hmonitor` is valid and `dpi_x`/`dpi_y` point to writable stack `u32` values.
+    let dpi_res =
+        unsafe { GetDpiForMonitor(hmonitor, MDT_EFFECTIVE_DPI, &raw mut dpi_x, &raw mut dpi_y) };
+    let scale = if dpi_res.is_ok() && dpi_x > 0 {
+        f64::from(dpi_x) / STANDARD_DPI
+    } else {
+        1.0
+    };
+
+    let rc = info.rcWork;
+    Some(MonitorMetrics {
+        work_area: WorkArea {
+            left: rc.left,
+            top: rc.top,
+            right: rc.right,
+            bottom: rc.bottom,
+        },
+        scale,
+    })
+}
+
 impl MonitorProvider for WindowsMonitorProvider {
     fn active_monitor_at_cursor(&self) -> Option<MonitorMetrics> {
         let mut cursor = POINT::default();
@@ -25,47 +67,11 @@ impl MonitorProvider for WindowsMonitorProvider {
             tracing::warn!("GetCursorPos failed while resolving active monitor");
             return None;
         }
+        query_monitor_for_point(cursor)
+    }
 
-        // SAFETY: `MonitorFromPoint` is safe with any `POINT` and `MONITOR_DEFAULTTONEAREST`.
-        let hmonitor = unsafe { MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST) };
-        if hmonitor.is_invalid() {
-            tracing::warn!("MonitorFromPoint returned invalid HMONITOR");
-            return None;
-        }
-
-        let mut info = MONITORINFO {
-            cbSize: u32::try_from(std::mem::size_of::<MONITORINFO>()).unwrap_or(40),
-            ..Default::default()
-        };
-        // SAFETY: `hmonitor` is a valid non-null handle and `info.cbSize` is initialized.
-        let got_info = unsafe { GetMonitorInfoW(hmonitor, &raw mut info) };
-        if !got_info.as_bool() {
-            tracing::warn!("GetMonitorInfoW failed");
-            return None;
-        }
-
-        let mut dpi_x = 96u32;
-        let mut dpi_y = 96u32;
-        // SAFETY: `hmonitor` is valid and `dpi_x`/`dpi_y` point to writable stack `u32` values.
-        let dpi_res = unsafe {
-            GetDpiForMonitor(hmonitor, MDT_EFFECTIVE_DPI, &raw mut dpi_x, &raw mut dpi_y)
-        };
-        let scale = if dpi_res.is_ok() && dpi_x > 0 {
-            f64::from(dpi_x) / STANDARD_DPI
-        } else {
-            1.0
-        };
-
-        let rc = info.rcWork;
-        Some(MonitorMetrics {
-            work_area: WorkArea {
-                left: rc.left,
-                top: rc.top,
-                right: rc.right,
-                bottom: rc.bottom,
-            },
-            scale,
-        })
+    fn monitor_at_point(&self, x: i32, y: i32) -> Option<MonitorMetrics> {
+        query_monitor_for_point(POINT { x, y })
     }
 }
 

@@ -28,6 +28,10 @@ pub struct AppConfig {
     pub hotkey: String,
     #[serde(default = "default_position_mode")]
     pub position_mode: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remembered_x: Option<i32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remembered_y: Option<i32>,
     #[serde(default = "default_display_mode")]
     pub display_mode: String,
     #[serde(default = "default_theme")]
@@ -66,6 +70,8 @@ impl Default for AppConfig {
             version: CONFIG_SCHEMA_VERSION,
             hotkey: default_hotkey(),
             position_mode: default_position_mode(),
+            remembered_x: None,
+            remembered_y: None,
             display_mode: default_display_mode(),
             theme: default_theme(),
             respond_in_fullscreen: false,
@@ -159,5 +165,7 @@ mod tests {
         let cfg: AppConfig = serde_json::from_str(legacy).expect("legacy config parses");
         assert_eq!(cfg.display_mode, "inline");
         assert_eq!(cfg.theme, "system");
+        assert_eq!(cfg.remembered_x, None);
+        assert_eq!(cfg.remembered_y, None);
     }
 }

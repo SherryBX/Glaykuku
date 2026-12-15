@@ -22,6 +22,7 @@ const HOTKEY_PRESETS = ['Alt+Space', 'Alt+Q', 'Super+Alt+Space'] as const;
 const DEFAULT_SETTINGS: AppSettings = {
   hotkey: 'Alt+Space',
   positionMode: 'center',
+  hasRememberedPosition: false,
   displayMode: 'inline',
   theme: 'system',
   locale: 'zh-CN',
@@ -142,6 +143,10 @@ export function SettingsApp() {
           ...settings,
           hotkey: patch.hotkey ?? settings.hotkey,
           positionMode: patch.positionMode ?? settings.positionMode,
+          hasRememberedPosition:
+            patch.positionMode != null || patch.resetPosition === true
+              ? false
+              : settings.hasRememberedPosition,
           displayMode: patch.displayMode ?? settings.displayMode,
           theme: patch.theme ?? settings.theme,
           locale: patch.locale ?? settings.locale,
@@ -535,33 +540,47 @@ export function SettingsApp() {
                   <span className={styles.rowLabel}>{t('settings.position.label')}</span>
                   <span className={styles.rowDesc}>{t('settings.position.desc')}</span>
                 </div>
-                <div
-                  className={styles.segmented}
-                  role="radiogroup"
-                  aria-label={t('settings.position.label')}
-                >
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.positionMode !== 'top28'}
-                    className={`${styles.segOption ?? ''} ${settings.positionMode !== 'top28' ? (styles.segOptionActive ?? '') : ''}`.trim()}
-                    onClick={() => {
-                      void commitPatch({ positionMode: 'center' });
-                    }}
+                <div className={styles.hotkeyControls}>
+                  <div
+                    className={styles.segmented}
+                    role="radiogroup"
+                    aria-label={t('settings.position.label')}
                   >
-                    {t('settings.position.center')}
-                  </button>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={settings.positionMode === 'top28'}
-                    className={`${styles.segOption ?? ''} ${settings.positionMode === 'top28' ? (styles.segOptionActive ?? '') : ''}`.trim()}
-                    onClick={() => {
-                      void commitPatch({ positionMode: 'top28' });
-                    }}
-                  >
-                    {t('settings.position.top28')}
-                  </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={settings.positionMode !== 'top28'}
+                      className={`${styles.segOption ?? ''} ${settings.positionMode !== 'top28' ? (styles.segOptionActive ?? '') : ''}`.trim()}
+                      onClick={() => {
+                        void commitPatch({ positionMode: 'center' });
+                      }}
+                    >
+                      {t('settings.position.center')}
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={settings.positionMode === 'top28'}
+                      className={`${styles.segOption ?? ''} ${settings.positionMode === 'top28' ? (styles.segOptionActive ?? '') : ''}`.trim()}
+                      onClick={() => {
+                        void commitPatch({ positionMode: 'top28' });
+                      }}
+                    >
+                      {t('settings.position.top28')}
+                    </button>
+                  </div>
+                  {settings.hasRememberedPosition ? (
+                    <button
+                      type="button"
+                      className={styles.actionButton}
+                      data-testid="gk-settings-reset-position"
+                      onClick={() => {
+                        void commitPatch({ resetPosition: true });
+                      }}
+                    >
+                      {t('settings.position.reset')}
+                    </button>
+                  ) : null}
                 </div>
               </div>
             </div>

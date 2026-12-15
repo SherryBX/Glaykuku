@@ -70,7 +70,7 @@ pub fn box_blur_two_pass_bgra(buf: &mut [u8], width: u32, height: u32, radius: u
     }
 
     let mut scratch = vec![0u8; w * h * 4];
-    for _ in 0..3 {
+    for _ in 0..2 {
         blur_horizontal(buf, &mut scratch, w, h, r);
         blur_vertical(&scratch, buf, w, h, r);
     }
@@ -78,6 +78,7 @@ pub fn box_blur_two_pass_bgra(buf: &mut [u8], width: u32, height: u32, radius: u
 
 fn blur_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
     let window = (r * 2 + 1) as u32;
+    let recip = ((1u32 << 16) + window / 2) / window;
     let r_isize = isize::try_from(r).unwrap_or(0);
     let max_x = isize::try_from(w.saturating_sub(1)).unwrap_or(0);
 
@@ -97,9 +98,9 @@ fn blur_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
 
         for x in 0..w {
             let out = row + x * 4;
-            dst[out] = (b_acc / window) as u8;
-            dst[out + 1] = (g_acc / window) as u8;
-            dst[out + 2] = (r_acc / window) as u8;
+            dst[out] = ((b_acc * recip) >> 16) as u8;
+            dst[out + 1] = ((g_acc * recip) >> 16) as u8;
+            dst[out + 2] = ((r_acc * recip) >> 16) as u8;
             dst[out + 3] = 255;
 
             let xi = isize::try_from(x).unwrap_or(0);
@@ -117,6 +118,7 @@ fn blur_horizontal(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
 
 fn blur_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
     let window = (r * 2 + 1) as u32;
+    let recip = ((1u32 << 16) + window / 2) / window;
     let r_isize = isize::try_from(r).unwrap_or(0);
     let max_y = isize::try_from(h.saturating_sub(1)).unwrap_or(0);
 
@@ -135,9 +137,9 @@ fn blur_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize) {
 
         for y in 0..h {
             let out = (y * w + x) * 4;
-            dst[out] = (b_acc / window) as u8;
-            dst[out + 1] = (g_acc / window) as u8;
-            dst[out + 2] = (r_acc / window) as u8;
+            dst[out] = ((b_acc * recip) >> 16) as u8;
+            dst[out + 1] = ((g_acc * recip) >> 16) as u8;
+            dst[out + 2] = ((r_acc * recip) >> 16) as u8;
             dst[out + 3] = 255;
 
             let yi = isize::try_from(y).unwrap_or(0);
