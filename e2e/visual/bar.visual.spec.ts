@@ -214,7 +214,7 @@ async function assertDesignSpecGeometry(page: Page): Promise<void> {
   expect(Math.abs((box?.height ?? 0) - 56)).toBeLessThanOrEqual(0.5);
 
   const barRadius = await bar.evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(barRadius).toBe('16px');
+  expect(barRadius).toBe('14px');
 
   const avatar = page.getByTestId('gk-avatar');
   const avatarBox = await avatar.boundingBox();

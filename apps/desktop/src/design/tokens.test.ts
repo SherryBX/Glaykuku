@@ -16,15 +16,15 @@ describe('design/tokens.css specification invariants', () => {
   it('locks critical geometry tokens per docs/01-design-spec.md §1', () => {
     expect(extractToken(tokensCss, '--gk-bar-width')).toBe('680px');
     expect(extractToken(tokensCss, '--gk-bar-height')).toBe('56px');
-    expect(extractToken(tokensCss, '--gk-bar-radius')).toBe('16px');
+    expect(extractToken(tokensCss, '--gk-bar-radius')).toBe('14px');
     expect(extractToken(tokensCss, '--gk-bar-pad-left')).toBe('18px');
     expect(extractToken(tokensCss, '--gk-bar-pad-right')).toBe('11px');
     expect(extractToken(tokensCss, '--gk-bar-gap')).toBe('14px');
     expect(extractToken(tokensCss, '--gk-icon-search')).toBe('18px');
     expect(extractToken(tokensCss, '--gk-avatar-size')).toBe('34px');
-    expect(extractToken(tokensCss, '--gk-control-radius')).toBe('6px');
-    expect(extractToken(tokensCss, '--gk-chip-radius')).toBe('10px');
-    expect(extractToken(tokensCss, '--gk-flyout-radius')).toBe('14px');
+    expect(extractToken(tokensCss, '--gk-control-radius')).toBe('5px');
+    expect(extractToken(tokensCss, '--gk-chip-radius')).toBe('8px');
+    expect(extractToken(tokensCss, '--gk-flyout-radius')).toBe('12px');
     expect(extractToken(tokensCss, '--gk-margin-x')).toBe('40px');
     expect(extractToken(tokensCss, '--gk-margin-top')).toBe('24px');
     expect(extractToken(tokensCss, '--gk-margin-bottom')).toBe('56px');

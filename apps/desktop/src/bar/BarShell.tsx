@@ -125,7 +125,11 @@ export function BarShell({
       aria-label={t('bar.ariaLabel')}
       onPointerDown={handleStagePointerDown}
     >
-      <div className={styles.anchor} style={anchorStyle}>
+      <div
+        className={styles.anchor}
+        style={anchorStyle}
+        data-has-snapshot={backdropImageUrl ? 'true' : 'false'}
+      >
         <section
           className={barClassNames}
           data-gk-bar="true"
@@ -134,7 +138,6 @@ export function BarShell({
         >
           <span className="gk-material-snapshot" aria-hidden="true" />
           <span className="gk-material-tint" aria-hidden="true" />
-          <span className="gk-material-sheen" aria-hidden="true" />
           {leftSlot}
           <div className={styles.inputSlot}>{children}</div>
           {chip ? (

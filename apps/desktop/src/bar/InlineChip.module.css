@@ -21,14 +21,12 @@
   padding-right: var(--gk-chip-pad-right);
   border-radius: var(--gk-chip-radius);
   background: var(--gk-surface-chip);
-  box-shadow:
-    inset 0 0 0 1px var(--gk-chip-border),
-    var(--gk-chip-top-highlight);
+  box-shadow: inset 0 0 0 1px var(--gk-chip-border);
   color: var(--gk-text-chip-title);
   box-sizing: border-box;
   border: 0;
   cursor: pointer;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   transition:
     background var(--gk-duration-hover) var(--gk-ease-out),
     transform var(--gk-duration-hover) var(--gk-ease-spring);

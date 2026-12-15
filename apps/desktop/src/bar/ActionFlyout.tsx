@@ -77,7 +77,6 @@ export function ActionFlyout({
       >
         <span className="gk-flyout-snapshot-right" aria-hidden="true" />
         <span className="gk-flyout-tint" aria-hidden="true" />
-        <span className="gk-material-sheen" aria-hidden="true" />
         <ul className={styles.list}>
           {actions.map((action, index) => {
             const isSelected = index === selectedIndex;

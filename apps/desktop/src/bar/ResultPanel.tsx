@@ -38,7 +38,6 @@ export function ResultPanel({
     <div className={`${styles.panel ?? ''} gk-flyout-glass`.trim()} data-testid="gk-result-panel">
       <span className="gk-flyout-snapshot-left" aria-hidden="true" />
       <span className="gk-flyout-tint" aria-hidden="true" />
-      <span className="gk-material-sheen" aria-hidden="true" />
       <ul
         id="gk-result-listbox"
         className={`${styles.list ?? ''} gk-scrollable`.trim()}

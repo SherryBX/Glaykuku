@@ -2,12 +2,10 @@
   from {
     opacity: 0;
     transform: translate3d(0, var(--gk-flyout-translate-y), 0) scale(var(--gk-show-scale-from));
-    filter: blur(var(--gk-enter-blur));
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -26,7 +24,7 @@
   isolation: isolate;
   box-sizing: border-box;
   transform-origin: top right;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   animation: gk-avatar-menu-enter var(--gk-duration-flyout) var(--gk-ease-spring) both;
 }
 

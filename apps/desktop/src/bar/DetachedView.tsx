@@ -31,7 +31,6 @@ export function DetachedView({ spec, renderContent }: DetachedViewProps) {
     >
       <span className="gk-flyout-snapshot-left" aria-hidden="true" />
       <span className="gk-flyout-tint" aria-hidden="true" />
-      <span className="gk-material-sheen" aria-hidden="true" />
       <header className={styles.header}>
         <span className={styles.title}>{spec.title}</span>
         <span className={styles.escHint}>{t('bar.detachedEscHint')}</span>

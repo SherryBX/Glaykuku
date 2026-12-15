@@ -1,12 +1,10 @@
 /*
- * Glaykuku 6-Layer iOS Frosted Glass Material (Bar + Continuous Below-Bar Flyouts/Panels)
+ * Glaykuku Modern Matte Frosted Glass Material (Bar + Continuous Below-Bar Flyouts/Panels)
  * Layers (bottom -> top) inside `.gk-material` / `.gk-flyout-glass` (`overflow: hidden;`):
  *   0. Pixel-aligned desktop blurred backdrop (.gk-material-snapshot / .gk-flyout-snapshot-*, z-index: 0)
- *   1. Translucent crystal frost tint + luminous inner highlight (.gk-material-tint / .gk-flyout-tint, z-index: 1)
- *   2. Curved optical top-surface glass sheen (.gk-material-sheen, z-index: 2)
- *   3. Ultra-fine frosted micro-grain (.gk-material::after / .gk-flyout-glass::after, z-index: 3)
- *   4. Dual-diagonal Fresnel specular rim via mask-composite exclude (::before, z-index: 4)
- *   5. Foreground interactive UI (z-index: 5)
+ *   1. Calm neutral matte frosted tint (.gk-material-tint / .gk-flyout-tint, z-index: 1)
+ *   2. Quiet uniform 1px precision border via mask-composite exclude (::before, z-index: 4)
+ *   3. Foreground interactive UI (z-index: 5)
  */
 
 .gk-material {
@@ -23,6 +21,14 @@
   backdrop-filter: var(--gk-flyout-backdrop);
   -webkit-backdrop-filter: var(--gk-flyout-backdrop);
   box-shadow: var(--gk-flyout-shadow);
+}
+
+/* When live desktop SnapshotBlur BMP is active, skip redundant WebView2 backdrop-filter GPU blur
+ * passes for locked 120-240fps compositor performance with identical matte frosted glass visuals. */
+[data-has-snapshot='true'] .gk-material,
+[data-has-snapshot='true'] .gk-flyout-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .gk-material-snapshot {
@@ -75,7 +81,6 @@
   inset: 0;
   border-radius: var(--gk-bar-radius);
   background: var(--gk-tint);
-  box-shadow: var(--gk-inner-highlight);
   pointer-events: none;
   z-index: 1;
 }
@@ -85,29 +90,8 @@
   inset: 0;
   border-radius: var(--gk-flyout-radius);
   background: var(--gk-flyout-tint);
-  box-shadow: var(--gk-inner-highlight);
   pointer-events: none;
   z-index: 1;
-}
-
-.gk-material-sheen {
-  position: absolute;
-  inset: 0;
-  background: var(--gk-sheen);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.gk-material::after,
-.gk-flyout-glass::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: var(--gk-noise-opacity);
-  mix-blend-mode: overlay;
-  background-image: var(--gk-noise-image);
-  pointer-events: none;
-  z-index: 3;
 }
 
 .gk-material::before {
@@ -124,6 +108,10 @@
   mask-composite: exclude;
   pointer-events: none;
   z-index: 4;
+}
+
+.gk-material:focus-within::before {
+  background: var(--gk-rim-focus);
 }
 
 .gk-flyout-glass::before {

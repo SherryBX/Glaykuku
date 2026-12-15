@@ -1,15 +1,14 @@
 /*
- * Glaykuku Design Tokens — Apple Liquid Glass / Taut 16px Architectural Squircle
- * High-translucency frosted crystal with vibrant color pass-through, 3-layer beveled optical edge,
- * chromatic dual-diagonal Fresnel rims, fine crystalline grain, 16px bar & 14px glass flyouts.
- * Dark frosted glass is default on :root; luminous crystal light frost overrides under [data-theme='light'].
+ * Glaykuku Design Tokens — Modern Matte Frosted Glass (Linear × Raycast × macOS Sequoia)
+ * Zero glossy optical reflections, zero corner glare, zero speckled grain.
+ * Calm neutral smoked frost over blurred desktop, uniform 1px precision border, taut 14px bar & 12px panels.
  */
 
 :root {
-  /* §1 Bar geometry — taut 16px Apple Spotlight squircle with strictly borderless 34px circular avatar */
+  /* §1 Bar geometry — taut 14px modern frame with strictly borderless 34px circular avatar */
   --gk-bar-width: 680px;
   --gk-bar-height: 56px;
-  --gk-bar-radius: 16px;
+  --gk-bar-radius: 14px;
   --gk-bar-pad-left: 18px;
   --gk-bar-pad-right: 11px;
   --gk-bar-gap: 14px;
@@ -17,8 +16,8 @@
   --gk-icon-search-stroke: 1.65;
   --gk-avatar-size: 34px;
   --gk-avatar-radius: 50%;
-  --gk-control-radius: 6px;
-  --gk-chip-radius: 10px;
+  --gk-control-radius: 5px;
+  --gk-chip-radius: 8px;
   --gk-chip-max-ratio: 54%;
   --gk-chip-sub-max: 92px;
   --gk-chip-icon: 20px;
@@ -28,30 +27,30 @@
   --gk-chip-tile-radius: 6px;
   --gk-panel-tile-size: 32px;
   --gk-panel-tile-icon: 15px;
-  --gk-panel-tile-radius: 8px;
+  --gk-panel-tile-radius: 7px;
   --gk-action-icon: 15px;
-  --gk-chip-height: 36px;
+  --gk-chip-height: 34px;
   --gk-chip-pad-x: 6px;
   --gk-chip-pad-right: 7px;
   --gk-chip-gap: 8px;
   --gk-chip-meta-gap: 5px;
   --gk-counter-pad-x: 6px;
   --gk-counter-pad-y: 1px;
-  --gk-counter-radius: 6px;
-  --gk-return-pill-size: 22px;
-  --gk-return-pill-radius: 6px;
+  --gk-counter-radius: 5px;
+  --gk-return-pill-size: 21px;
+  --gk-return-pill-radius: 5px;
   --gk-match-radius: 3px;
-  --gk-flyout-radius: 14px;
+  --gk-flyout-radius: 12px;
   --gk-flyout-offset: 8px;
   --gk-flyout-width: 280px;
-  --gk-avatar-menu-width: 244px;
+  --gk-avatar-menu-width: 248px;
   --gk-flyout-pad: 6px;
-  --gk-flyout-item-height: 38px;
-  --gk-flyout-item-radius: 9px;
+  --gk-flyout-item-height: 36px;
+  --gk-flyout-item-radius: 7px;
   --gk-flyout-item-gap: 10px;
   --gk-flyout-divider-my: 5px;
   --gk-panel-row-height: 52px;
-  --gk-panel-row-radius: 9px;
+  --gk-panel-row-radius: 8px;
   --gk-panel-pad: 6px;
   --gk-panel-max-height: 456px;
   --gk-panel-footer-height: 36px;
@@ -66,12 +65,41 @@
   --gk-scrollbar-radius: 999px;
   --gk-snapshot-canvas-height: 520px;
   --gk-snapshot-flyout-offset-y: -64px;
-  --gk-press-scale: 0.985;
+  --gk-press-scale: 0.988;
 
   /* Window outer shadow margins (total logical window = 760 × 136) */
   --gk-margin-x: 40px;
   --gk-margin-top: 24px;
   --gk-margin-bottom: 56px;
+
+  /* §1.5 Settings window layout tokens */
+  --gk-settings-sidebar-width: 204px;
+  --gk-settings-sidebar-pad: 14px;
+  --gk-settings-content-pad: 28px;
+  --gk-settings-max-width: 540px;
+  --gk-settings-section-gap: 18px;
+  --gk-settings-gap-md: 16px;
+  --gk-settings-gap-sm: 10px;
+  --gk-settings-nav-gap: 4px;
+  --gk-settings-nav-height: 34px;
+  --gk-settings-brand-pad: 6px;
+  --gk-settings-brand-size: 30px;
+  --gk-settings-brand-font: 14px;
+  --gk-settings-heading-font: 18px;
+  --gk-settings-control-radius: 8px;
+  --gk-settings-row-pad: 15px 16px;
+  --gk-settings-trigger-pad: 9px 0;
+  --gk-settings-trigger-key-min: 54px;
+  --gk-settings-seg-gap: 2px;
+  --gk-settings-seg-pad: 3px;
+  --gk-settings-seg-height: 28px;
+  --gk-settings-input-height: 34px;
+  --gk-settings-toggle-width: 40px;
+  --gk-settings-toggle-height: 24px;
+  --gk-settings-toggle-thumb: 16px;
+  --gk-settings-toggle-travel: 16px;
+  --gk-settings-pill-pad: 4px 10px;
+  --gk-settings-banner-pad: 10px 14px;
 
   /* §2 Typography */
   --gk-font-display:
@@ -94,143 +122,101 @@
   --gk-font-weight-chip-sub: 400;
   --gk-line-height-chip: 1.25;
 
-  /* §3.1 Dark theme (default — luminous semi-transparent frosted crystal glass) */
-  --gk-text-primary: rgba(255, 255, 255, 0.99);
-  --gk-text-placeholder: rgba(248, 250, 255, 0.9);
-  --gk-text-ghost: rgba(244, 247, 255, 0.46);
-  --gk-text-chip-title: rgba(255, 255, 255, 0.98);
-  --gk-text-unmatched: rgba(244, 248, 255, 0.9);
-  --gk-text-chip-sub: rgba(240, 244, 255, 0.9);
-  --gk-text-muted: rgba(232, 238, 250, 0.85);
+  /* §3.1 Dark theme (default — calm neutral matte frosted glass, zero glossy optical reflections) */
+  --gk-text-primary: rgba(248, 250, 252, 0.96);
+  --gk-text-placeholder: rgba(203, 213, 225, 0.7);
+  --gk-text-ghost: rgba(203, 213, 225, 0.36);
+  --gk-text-chip-title: rgba(248, 250, 252, 0.95);
+  --gk-text-unmatched: rgba(226, 232, 240, 0.82);
+  --gk-text-chip-sub: rgba(203, 213, 225, 0.85);
+  --gk-text-muted: rgba(192, 202, 218, 0.82);
   --gk-match-color: #ffffff;
   --gk-match-bg: transparent;
-  --gk-match-glow: 0 0 12px rgba(255, 255, 255, 0.28);
-  --gk-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.34);
-  --gk-icon-color: rgba(255, 255, 255, 0.84);
-  --gk-icon-color-active: rgba(255, 255, 255, 0.99);
-  --gk-icon-drop-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+  --gk-match-glow: none;
+  --gk-text-shadow: none;
+  --gk-icon-color: rgba(203, 213, 225, 0.68);
+  --gk-icon-color-active: rgba(248, 250, 252, 0.96);
+  --gk-icon-drop-shadow: none;
 
-  /* Airy semi-transparent frosted crystal veil with controlled highlight luminance for >=4.5:1 AA */
-  --gk-tint: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(24, 30, 44, 0.34) 20%,
-    rgba(18, 23, 36, 0.4) 64%,
-    rgba(13, 17, 28, 0.46) 100%
-  );
-  --gk-flyout-tint: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.06) 0%,
-    rgba(24, 30, 44, 0.38) 18%,
-    rgba(14, 19, 30, 0.48) 100%
-  );
-  --gk-backdrop: blur(28px) saturate(165%) brightness(0.84);
-  --gk-flyout-backdrop: blur(28px) saturate(160%) brightness(0.84);
-  --gk-snapshot-boost: saturate(165%) brightness(0.86) contrast(0.95);
+  /* Neutral graphite matte frost: subtle ambient color pass-through without glare or blue cast */
+  --gk-tint: rgba(22, 23, 28, 0.78);
+  --gk-flyout-tint: rgba(19, 20, 25, 0.84);
+  --gk-backdrop: blur(32px) saturate(118%);
+  --gk-flyout-backdrop: blur(32px) saturate(116%);
+  --gk-snapshot-boost: saturate(116%) brightness(0.93);
 
-  /* Luminous cool-crystal dual-diagonal Fresnel rim */
-  --gk-rim: linear-gradient(
-    142deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(235, 244, 255, 0.34) 24%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(215, 232, 255, 0.28) 78%,
-    rgba(255, 255, 255, 0.56) 100%
-  );
-  --gk-rim-solid: rgba(255, 255, 255, 0.16);
-  /* 3-layer sculpted glass inner bevel: razor top catch-light + upper edge scatter + lower depth groove */
-  --gk-inner-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.56), inset 0 2px 10px rgba(255, 255, 255, 0.09),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.24);
-  --gk-sheen:
-    radial-gradient(
-      ellipse 78% 40% at 50% -22%,
-      rgba(255, 255, 255, 0.14) 0%,
-      rgba(255, 255, 255, 0.03) 44%,
-      transparent 70%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.1) 0%,
-      rgba(255, 255, 255, 0.02) 22%,
-      transparent 38%
-    );
-  --gk-noise-opacity: 0.048;
-  --gk-noise-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Quiet uniform 1px architectural hairline — no diagonal glare, no glossy bevel */
+  --gk-rim: rgba(255, 255, 255, 0.11);
+  --gk-rim-focus: rgba(255, 255, 255, 0.19);
+  --gk-rim-solid: rgba(255, 255, 255, 0.12);
+  --gk-inner-highlight: none;
+  --gk-sheen: none;
+  --gk-noise-opacity: 0;
   --gk-shadow:
-    0 24px 60px -12px rgba(0, 0, 0, 0.5), 0 8px 24px -6px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(0, 0, 0, 0.24);
+    0 20px 52px -12px rgba(0, 0, 0, 0.56), 0 6px 18px -4px rgba(0, 0, 0, 0.34),
+    0 0 0 1px rgba(0, 0, 0, 0.28);
   --gk-flyout-shadow:
-    0 22px 54px -10px rgba(0, 0, 0, 0.48), 0 8px 20px -4px rgba(0, 0, 0, 0.28),
-    0 0 0 1px rgba(0, 0, 0, 0.24);
-  --gk-solid-bg: #1c1d22;
+    0 18px 46px -10px rgba(0, 0, 0, 0.52), 0 6px 16px -4px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(0, 0, 0, 0.26);
+  --gk-solid-bg: #18191e;
 
-  /* Inner frosted crystal controls & inverted iOS action badge */
-  --gk-surface-chip: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.11) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  --gk-surface-chip-hover: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.11) 100%
-  );
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.24);
-  --gk-chip-border: rgba(255, 255, 255, 0.22);
-  --gk-chip-top-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(0, 0, 0, 0.16);
-  --gk-counter-bg: rgba(0, 0, 0, 0.34);
-  --gk-pill-inverted-bg: rgba(255, 255, 255, 0.94);
-  --gk-pill-inverted-fg: #11131a;
+  /* Calm flat inner surfaces (Linear / Raycast aesthetic) */
+  --gk-surface-chip: rgba(255, 255, 255, 0.065);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.105);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.14);
+  --gk-chip-border: rgba(255, 255, 255, 0.09);
+  --gk-counter-bg: rgba(0, 0, 0, 0.22);
+  --gk-pill-inverted-bg: rgba(248, 250, 252, 0.94);
+  --gk-pill-inverted-fg: #111216;
   --gk-surface-flyout: transparent;
-  --gk-surface-row-hover: rgba(255, 255, 255, 0.09);
-  --gk-surface-row-selected: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.14) 0%,
-    rgba(255, 255, 255, 0.09) 100%
-  );
-  --gk-row-selected-border: rgba(255, 255, 255, 0.24);
-  --gk-row-selected-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.12);
-  --gk-surface-footer: rgba(255, 255, 255, 0.05);
-  --gk-divider: rgba(255, 255, 255, 0.14);
-  --gk-kbd-bg: rgba(0, 0, 0, 0.32);
-  --gk-kbd-border: rgba(255, 255, 255, 0.22);
-  --gk-kbd-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.24);
-  --gk-selection-bg: rgba(255, 255, 255, 0.28);
-  --gk-scrollbar-thumb: rgba(255, 255, 255, 0.24);
-  --gk-scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
+  --gk-surface-row-hover: rgba(255, 255, 255, 0.055);
+  --gk-surface-row-selected: rgba(255, 255, 255, 0.09);
+  --gk-row-selected-border: rgba(255, 255, 255, 0.08);
+  --gk-surface-footer: rgba(255, 255, 255, 0.025);
+  --gk-divider: rgba(255, 255, 255, 0.085);
+  --gk-kbd-bg: rgba(255, 255, 255, 0.06);
+  --gk-kbd-border: rgba(255, 255, 255, 0.11);
+  --gk-kbd-shadow: none;
+  --gk-selection-bg: rgba(255, 255, 255, 0.2);
+  --gk-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --gk-scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 
-  /* Frosted monochrome glass icon medallions */
-  --gk-tile-mono-bg: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.09) 100%
-  );
-  --gk-tile-mono-fg: rgba(255, 255, 255, 0.95);
-  --gk-tile-mono-border: rgba(255, 255, 255, 0.2);
-  --gk-tile-top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  /* Clean flat monochrome icon medallions */
+  --gk-tile-mono-bg: rgba(255, 255, 255, 0.075);
+  --gk-tile-mono-fg: rgba(248, 250, 252, 0.92);
+  --gk-tile-mono-border: rgba(255, 255, 255, 0.07);
+  --gk-tile-top-highlight: none;
 
-  /* Translucent smoked-crystal borderless circular avatar surface */
-  --gk-avatar-fallback-bg: radial-gradient(
-    circle at 30% 24%,
-    rgba(255, 255, 255, 0.26) 0%,
-    rgba(255, 255, 255, 0.1) 100%
-  );
-  --gk-avatar-fallback-text: rgba(255, 255, 255, 0.96);
+  /* Borderless circular avatar fallback */
+  --gk-avatar-fallback-bg: rgba(255, 255, 255, 0.12);
+  --gk-avatar-fallback-text: rgba(248, 250, 252, 0.94);
 
-  --gk-accent: #f4f7ff;
-  --gk-accent-secondary: #cbd5e1;
-  --gk-danger: #ff9aa5;
-  --gk-danger-surface: rgba(255, 138, 149, 0.18);
-  --gk-danger-border: rgba(255, 154, 165, 0.32);
+  /* Settings window palette (dark) */
+  --gk-settings-bg: #111216;
+  --gk-settings-sidebar-bg: #15161b;
+  --gk-settings-card-bg: #181a20;
+  --gk-settings-border: rgba(255, 255, 255, 0.085);
+  --gk-settings-hover-bg: rgba(255, 255, 255, 0.05);
+  --gk-settings-active-bg: rgba(255, 255, 255, 0.09);
+  --gk-settings-seg-bg: rgba(255, 255, 255, 0.045);
+  --gk-settings-seg-active-bg: rgba(255, 255, 255, 0.14);
+  --gk-settings-input-bg: #111216;
+  --gk-settings-button-bg: rgba(255, 255, 255, 0.07);
+  --gk-settings-button-hover: rgba(255, 255, 255, 0.12);
+  --gk-settings-toggle-on-bg: #3b82f6;
+  --gk-settings-toggle-thumb-bg: #ffffff;
+
+  --gk-accent: #60cdff;
+  --gk-accent-secondary: #94a3b8;
+  --gk-danger: #f87171;
+  --gk-danger-surface: rgba(248, 113, 113, 0.14);
+  --gk-danger-border: rgba(248, 113, 113, 0.28);
   --gk-focus-ring-width: 2px;
   --gk-focus-ring-offset: 2px;
   --gk-focus-ring: 0 0 0 var(--gk-focus-ring-width) var(--gk-accent);
 
-  /* §6 60fps.design iOS spring choreography */
-  --gk-ease-spring: cubic-bezier(0.22, 1.08, 0.36, 1);
+  /* §6 Crisp spring choreography */
+  --gk-ease-spring: cubic-bezier(0.22, 1.06, 0.36, 1);
   --gk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --gk-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --gk-duration-show: 170ms;
@@ -241,135 +227,100 @@
   --gk-duration-hover: 110ms;
   --gk-caret-period: 530ms;
   --gk-show-translate-y: 8px;
-  --gk-show-scale-from: 0.975;
-  --gk-hide-scale-to: 0.985;
+  --gk-show-scale-from: 0.978;
+  --gk-hide-scale-to: 0.986;
   --gk-chip-translate-x: 6px;
   --gk-flyout-translate-y: -6px;
-  --gk-enter-blur: 3px;
+  --gk-enter-blur: 0px;
   --gk-spinner-size: 16px;
   --gk-spinner-stroke: 1.5px;
 }
 
-/* §3.2 Light theme (classic bright iOS Crystal Frosted Glass — Spotlight / Control Center) */
+/* §3.2 Light theme (calm neutral alabaster matte frost — zero glare) */
 [data-theme='light'] {
-  --gk-text-primary: rgba(15, 18, 26, 0.94);
-  --gk-text-placeholder: rgba(24, 30, 44, 0.76);
-  --gk-text-ghost: rgba(24, 30, 44, 0.38);
-  --gk-text-chip-title: rgba(15, 18, 26, 0.94);
-  --gk-text-unmatched: rgba(15, 23, 42, 0.64);
-  --gk-text-chip-sub: rgba(34, 42, 58, 0.8);
-  --gk-text-muted: rgba(44, 52, 68, 0.78);
+  --gk-text-primary: rgba(15, 23, 42, 0.94);
+  --gk-text-placeholder: rgba(51, 65, 85, 0.82);
+  --gk-text-ghost: rgba(51, 65, 85, 0.38);
+  --gk-text-chip-title: rgba(15, 23, 42, 0.94);
+  --gk-text-unmatched: rgba(30, 41, 59, 0.76);
+  --gk-text-chip-sub: rgba(51, 65, 85, 0.9);
+  --gk-text-muted: rgba(51, 65, 85, 0.86);
   --gk-match-color: #090d16;
   --gk-match-bg: transparent;
   --gk-match-glow: none;
   --gk-text-shadow: none;
-  --gk-icon-color: rgba(24, 30, 44, 0.68);
-  --gk-icon-color-active: rgba(15, 18, 26, 0.94);
+  --gk-icon-color: rgba(51, 65, 85, 0.7);
+  --gk-icon-color-active: rgba(15, 23, 42, 0.94);
   --gk-icon-drop-shadow: none;
-  --gk-backdrop: blur(28px) saturate(190%) brightness(1.08);
-  --gk-flyout-backdrop: blur(28px) saturate(185%) brightness(1.06);
-  --gk-snapshot-boost: saturate(180%) brightness(1.08) contrast(0.96);
 
-  --gk-tint: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.46) 0%,
-    rgba(246, 250, 255, 0.34) 50%,
-    rgba(238, 245, 255, 0.46) 100%
-  );
-  --gk-flyout-tint: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.56) 0%,
-    rgba(245, 249, 255, 0.62) 100%
-  );
-  --gk-rim: linear-gradient(
-    142deg,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0.72) 26%,
-    rgba(220, 232, 248, 0.36) 54%,
-    rgba(255, 255, 255, 0.94) 100%
-  );
-  --gk-rim-solid: rgba(15, 23, 42, 0.12);
-  --gk-inner-highlight:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 3px 12px rgba(255, 255, 255, 0.44),
-    inset 0 -1px 2px rgba(15, 23, 42, 0.08);
-  --gk-sheen:
-    radial-gradient(
-      ellipse 80% 55% at 48% -18%,
-      rgba(255, 255, 255, 0.76) 0%,
-      rgba(255, 255, 255, 0.2) 50%,
-      transparent 74%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0.08) 36%,
-      transparent 56%
-    );
+  --gk-tint: rgba(250, 251, 253, 0.8);
+  --gk-flyout-tint: rgba(248, 249, 252, 0.86);
+  --gk-backdrop: blur(32px) saturate(122%);
+  --gk-flyout-backdrop: blur(32px) saturate(120%);
+  --gk-snapshot-boost: saturate(118%) brightness(1.03);
+
+  --gk-rim: rgba(15, 23, 42, 0.09);
+  --gk-rim-focus: rgba(15, 23, 42, 0.17);
+  --gk-rim-solid: rgba(15, 23, 42, 0.11);
+  --gk-inner-highlight: none;
+  --gk-sheen: none;
+  --gk-noise-opacity: 0;
   --gk-shadow:
-    0 22px 54px -12px rgba(15, 23, 42, 0.22), 0 8px 20px -4px rgba(15, 23, 42, 0.11),
-    0 0 0 1px rgba(15, 23, 42, 0.09);
+    0 18px 46px -12px rgba(15, 23, 42, 0.18), 0 6px 16px -4px rgba(15, 23, 42, 0.09),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
   --gk-flyout-shadow:
-    0 20px 48px -10px rgba(15, 23, 42, 0.2), 0 6px 18px -4px rgba(15, 23, 42, 0.1),
-    0 0 0 1px rgba(15, 23, 42, 0.08);
-  --gk-solid-bg: #f4f6fa;
+    0 16px 40px -10px rgba(15, 23, 42, 0.16), 0 6px 14px -4px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+  --gk-solid-bg: #f6f7f9;
 
-  --gk-surface-chip: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.66) 0%,
-    rgba(246, 249, 255, 0.48) 100%
-  );
-  --gk-surface-chip-hover: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(250, 252, 255, 0.66) 100%
-  );
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.88);
-  --gk-chip-border: rgba(255, 255, 255, 0.76);
-  --gk-chip-top-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.06);
+  --gk-surface-chip: rgba(15, 23, 42, 0.045);
+  --gk-surface-chip-hover: rgba(15, 23, 42, 0.075);
+  --gk-surface-chip-active: rgba(15, 23, 42, 0.11);
+  --gk-chip-border: rgba(15, 23, 42, 0.08);
   --gk-counter-bg: rgba(15, 23, 42, 0.07);
-  --gk-pill-inverted-bg: #14171f;
+  --gk-pill-inverted-bg: #11131a;
   --gk-pill-inverted-fg: #ffffff;
   --gk-surface-flyout: transparent;
-  --gk-surface-row-hover: rgba(255, 255, 255, 0.48);
-  --gk-surface-row-selected: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.82) 0%,
-    rgba(248, 251, 255, 0.68) 100%
-  );
-  --gk-row-selected-border: rgba(255, 255, 255, 0.88);
-  --gk-row-selected-highlight:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
-  --gk-surface-footer: rgba(255, 255, 255, 0.28);
-  --gk-divider: rgba(15, 23, 42, 0.09);
-  --gk-kbd-bg: rgba(255, 255, 255, 0.78);
-  --gk-kbd-border: rgba(15, 23, 42, 0.12);
-  --gk-kbd-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.08);
+  --gk-surface-row-hover: rgba(15, 23, 42, 0.045);
+  --gk-surface-row-selected: rgba(15, 23, 42, 0.075);
+  --gk-row-selected-border: rgba(15, 23, 42, 0.07);
+  --gk-surface-footer: rgba(15, 23, 42, 0.03);
+  --gk-divider: rgba(15, 23, 42, 0.08);
+  --gk-kbd-bg: rgba(15, 23, 42, 0.045);
+  --gk-kbd-border: rgba(15, 23, 42, 0.11);
+  --gk-kbd-shadow: none;
   --gk-selection-bg: rgba(15, 23, 42, 0.14);
-  --gk-scrollbar-thumb: rgba(15, 23, 42, 0.2);
-  --gk-scrollbar-thumb-hover: rgba(15, 23, 42, 0.34);
+  --gk-scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --gk-scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
 
-  --gk-tile-mono-bg: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.74) 0%,
-    rgba(244, 248, 255, 0.54) 100%
-  );
-  --gk-tile-mono-fg: rgba(15, 18, 26, 0.88);
-  --gk-tile-mono-border: rgba(255, 255, 255, 0.86);
-  --gk-tile-top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --gk-tile-mono-bg: rgba(15, 23, 42, 0.055);
+  --gk-tile-mono-fg: rgba(15, 23, 42, 0.88);
+  --gk-tile-mono-border: rgba(15, 23, 42, 0.06);
+  --gk-tile-top-highlight: none;
 
-  --gk-avatar-fallback-bg: radial-gradient(
-    circle at 30% 24%,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(220, 228, 242, 0.72) 100%
-  );
-  --gk-avatar-fallback-text: rgba(15, 18, 26, 0.9);
+  --gk-avatar-fallback-bg: rgba(15, 23, 42, 0.08);
+  --gk-avatar-fallback-text: rgba(15, 23, 42, 0.9);
 
-  --gk-accent: #0f172a;
+  /* Settings window palette (light) */
+  --gk-settings-bg: #f6f7f9;
+  --gk-settings-sidebar-bg: #eff1f5;
+  --gk-settings-card-bg: #ffffff;
+  --gk-settings-border: rgba(15, 23, 42, 0.09);
+  --gk-settings-hover-bg: rgba(15, 23, 42, 0.045);
+  --gk-settings-active-bg: rgba(15, 23, 42, 0.075);
+  --gk-settings-seg-bg: rgba(15, 23, 42, 0.05);
+  --gk-settings-seg-active-bg: #ffffff;
+  --gk-settings-input-bg: #ffffff;
+  --gk-settings-button-bg: rgba(15, 23, 42, 0.05);
+  --gk-settings-button-hover: rgba(15, 23, 42, 0.09);
+  --gk-settings-toggle-on-bg: #2563eb;
+  --gk-settings-toggle-thumb-bg: #ffffff;
+
+  --gk-accent: #005fb8;
   --gk-accent-secondary: #475569;
   --gk-danger: #c42b1c;
-  --gk-danger-surface: rgba(196, 43, 28, 0.1);
-  --gk-danger-border: rgba(196, 43, 28, 0.2);
+  --gk-danger-surface: rgba(196, 43, 28, 0.09);
+  --gk-danger-border: rgba(196, 43, 28, 0.22);
 }
 
 /* §3.3 Solid fallback (reduced transparency / RDP / battery saver) */
@@ -381,6 +332,7 @@
   --gk-flyout-backdrop: none;
   --gk-snapshot-boost: none;
   --gk-rim: var(--gk-rim-solid);
+  --gk-rim-focus: var(--gk-rim-solid);
   --gk-inner-highlight: none;
   --gk-sheen: none;
   --gk-noise-opacity: 0;
@@ -396,6 +348,19 @@
   --gk-tint: Canvas;
   --gk-flyout-tint: Canvas;
   --gk-solid-bg: Canvas;
+  --gk-settings-bg: Canvas;
+  --gk-settings-sidebar-bg: Canvas;
+  --gk-settings-card-bg: Canvas;
+  --gk-settings-border: CanvasText;
+  --gk-settings-hover-bg: Highlight;
+  --gk-settings-active-bg: Highlight;
+  --gk-settings-seg-bg: Canvas;
+  --gk-settings-seg-active-bg: Highlight;
+  --gk-settings-input-bg: Canvas;
+  --gk-settings-button-bg: Canvas;
+  --gk-settings-button-hover: Highlight;
+  --gk-settings-toggle-on-bg: Highlight;
+  --gk-settings-toggle-thumb-bg: HighlightText;
   --gk-backdrop: none;
   --gk-flyout-backdrop: none;
   --gk-sheen: none;
@@ -404,6 +369,7 @@
   --gk-flyout-shadow: none;
   --gk-inner-highlight: none;
   --gk-rim: CanvasText;
+  --gk-rim-focus: CanvasText;
   --gk-rim-solid: CanvasText;
   --gk-text-primary: CanvasText;
   --gk-text-placeholder: GrayText;
@@ -422,7 +388,6 @@
   --gk-surface-chip: Canvas;
   --gk-surface-chip-hover: Highlight;
   --gk-chip-border: CanvasText;
-  --gk-chip-top-highlight: none;
   --gk-counter-bg: Canvas;
   --gk-pill-inverted-bg: Highlight;
   --gk-pill-inverted-fg: HighlightText;
@@ -430,7 +395,6 @@
   --gk-surface-row-hover: Highlight;
   --gk-surface-row-selected: Highlight;
   --gk-row-selected-border: CanvasText;
-  --gk-row-selected-highlight: none;
   --gk-surface-footer: Canvas;
   --gk-divider: CanvasText;
   --gk-kbd-bg: Canvas;
@@ -448,6 +412,10 @@
     --gk-tint: Canvas;
     --gk-flyout-tint: Canvas;
     --gk-solid-bg: Canvas;
+    --gk-settings-bg: Canvas;
+    --gk-settings-sidebar-bg: Canvas;
+    --gk-settings-card-bg: Canvas;
+    --gk-settings-border: CanvasText;
     --gk-backdrop: none;
     --gk-flyout-backdrop: none;
     --gk-sheen: none;
@@ -470,7 +438,6 @@
     --gk-surface-chip: Canvas;
     --gk-surface-chip-hover: Highlight;
     --gk-chip-border: CanvasText;
-    --gk-chip-top-highlight: none;
     --gk-counter-bg: Canvas;
     --gk-pill-inverted-bg: Highlight;
     --gk-pill-inverted-fg: HighlightText;
