@@ -10,6 +10,8 @@ export interface InlineChipProps {
   results: SearchResultItem[];
   selectedIndex: number;
   loading: boolean;
+  isComposing?: boolean;
+  pendingQuery?: boolean;
   hint: string | null;
   errorMessage: string | null;
   confirmDangerous: boolean;
@@ -45,6 +47,8 @@ export function InlineChip({
   results,
   selectedIndex,
   loading,
+  isComposing = false,
+  pendingQuery = false,
   hint,
   errorMessage,
   confirmDangerous,
@@ -143,7 +147,7 @@ export function InlineChip({
     );
   }
 
-  if (query.trim().length > 0 && !loading) {
+  if (query.trim().length > 0 && !loading && !isComposing && !pendingQuery) {
     return (
       <div
         className={`${styles.chip ?? ''} ${styles.chipHint ?? ''}`.trim()}

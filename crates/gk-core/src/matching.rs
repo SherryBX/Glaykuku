@@ -55,6 +55,17 @@ impl FuzzyMatcher {
         )
     }
 
+    /// Pre-parses `query` into a case-insensitive fuzzy [`Pattern`] for launcher search indexes.
+    #[must_use]
+    pub fn compile_pattern_ignore_case(query: &str) -> Pattern {
+        Pattern::new(
+            query,
+            CaseMatching::Ignore,
+            Normalization::Smart,
+            AtomKind::Fuzzy,
+        )
+    }
+
     /// Matches a pre-compiled `pattern` (from `raw_query`) against `target`, returning normalized
     /// score in `(0.0, 1.0]` plus matched Unicode character indices.
     pub fn match_compiled(
@@ -143,11 +154,20 @@ fn normalize_match_score(query: &str, target: &str, raw_score: u32, indices: &[u
     let expected_strong = (q_chars_len as f32).mul_add(22.0, 24.0);
     let mut score = (raw_f / (raw_f + expected_strong * 0.55)).clamp(0.05, 0.86);
 
-    // Prefix bonus: stronger when target is concise relative to query.
+    // Prefix bonus: stronger when target is concise relative to query, with a gentle lift
+    // when the query matches a complete whitespace-delimited leading word (e.g. "obs" -> "OBS Studio").
     if t_lower.starts_with(&q_lower) {
         #[allow(clippy::cast_precision_loss)]
         let tightness = (q_chars_len as f32 / t_len as f32).clamp(0.0, 1.0);
-        score = score.max(0.84 + 0.13 * tightness);
+        let whole_leading_word = t_chars
+            .get(q_chars_len)
+            .is_some_and(|ch| ch.is_whitespace());
+        let prefix_score = if whole_leading_word && q_chars_len >= 2 {
+            0.935 + 0.04 * tightness
+        } else {
+            0.84 + 0.13 * tightness
+        };
+        score = score.max(prefix_score);
     }
 
     // Word-boundary / camelCase acronym & compound word-prefix bonus
@@ -302,6 +322,22 @@ mod tests {
             prefix.score > scattered.score,
             "{prefix:?} vs {scattered:?}"
         );
+
+        // Whole leading word beats mid-word prefix (e.g. "obs" -> "OBS Studio" > "Obsidian")
+        let whole_word = m
+            .score_and_indices("obs", "OBS Studio")
+            .expect("obs studio");
+        let mid_word = m.score_and_indices("obs", "Obsidian").expect("obsidian");
+        assert!(
+            whole_word.score > mid_word.score,
+            "{whole_word:?} vs {mid_word:?}"
+        );
+
+        // Case-insensitive launcher pattern handles mixed-case queries reliably
+        let pat_wech = FuzzyMatcher::compile_pattern_ignore_case("Wech");
+        assert!(m.match_compiled("Wech", &pat_wech, "WeChat").is_some());
+        let pat_qq = FuzzyMatcher::compile_pattern_ignore_case("Qq");
+        assert!(m.match_compiled("Qq", &pat_qq, "QQ").is_some());
 
         let vsc_acronym = m
             .score_and_indices("vsc", "Visual Studio Code")

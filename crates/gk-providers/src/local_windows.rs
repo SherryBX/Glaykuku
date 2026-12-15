@@ -168,6 +168,12 @@ pub trait AppCatalogScanner: Send + Sync {
     fn resolve_shortcut_target(&self, _lnk_path: &Path) -> Option<String> {
         None
     }
+
+    /// Resolves a `.lnk` shortcut's target path together with whether it carries custom CLI
+    /// arguments (shortcuts with arguments stay distinct from the bare target executable).
+    fn resolve_shortcut_info(&self, lnk_path: &Path) -> Option<(String, bool)> {
+        self.resolve_shortcut_target(lnk_path).map(|t| (t, false))
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -560,6 +566,15 @@ fn infer_app_metadata(
         aliases.extend(["氦浏览器".to_owned(), "浏览器".to_owned()]);
         kw.push("browser".to_owned());
         "globe"
+    } else if l.contains("qq浏览器") || l.contains("qqbrowser") || has_kw("qqbrowser") {
+        aliases.extend([
+            "QQ浏览器".to_owned(),
+            "qqllq".to_owned(),
+            "qqbrowser".to_owned(),
+            "浏览器".to_owned(),
+        ]);
+        kw.push("browser".to_owned());
+        "globe"
     } else if l.contains("firefox")
         || l.contains("brave")
         || l.contains("arc")
@@ -570,8 +585,47 @@ fn infer_app_metadata(
         }
         kw.push("browser".to_owned());
         "globe"
-    } else if (l == "qq" || l.contains("qq")) && !l.contains("音乐") && !l.contains("music") {
-        aliases.extend(["腾讯QQ".to_owned(), "聊天".to_owned()]);
+    } else if (l == "qq"
+        || l == "qqxin"
+        || l == "qqnt"
+        || l == "腾讯qq"
+        || l == "qqsclauncher"
+        || has_kw("qq")
+        || has_kw("qqsclauncher"))
+        && !l.contains("音乐")
+        && !l.contains("music")
+        && !l.contains("浏览器")
+        && !l.contains("browser")
+        && !l.contains("游戏")
+        && !l.contains("game")
+        && !l.contains("邮箱")
+        && !l.contains("mail")
+        && !l.contains("拼音")
+        && !l.contains("输入法")
+        && !l.contains("影音")
+        && !l.contains("听歌识曲")
+    {
+        aliases.extend([
+            "QQ".to_owned(),
+            "腾讯QQ".to_owned(),
+            "扣扣".to_owned(),
+            "koukou".to_owned(),
+            "txqq".to_owned(),
+            "聊天".to_owned(),
+        ]);
+        kw.push("chat".to_owned());
+        if l == "qqxin" || l == "qqnt" || l == "qqsclauncher" {
+            localized_label = Some("QQ");
+        }
+        "message"
+    } else if l == "tim" || l == "腾讯tim" || has_kw("tim") {
+        aliases.extend([
+            "TIM".to_owned(),
+            "腾讯TIM".to_owned(),
+            "办公QQ".to_owned(),
+            "QQ办公版".to_owned(),
+        ]);
+        kw.push("chat".to_owned());
         "message"
     } else if l.contains("feishu") || l.contains("飞书") || l.contains("lark") || has_kw("feishu")
     {
@@ -584,6 +638,9 @@ fn infer_app_metadata(
         "message"
     } else if l.contains("dingtalk") || l.contains("钉钉") || has_kw("dingtalk") {
         aliases.extend(["钉钉".to_owned(), "DingTalk".to_owned(), "dd".to_owned()]);
+        if !l.contains("钉钉") {
+            localized_label = Some("钉钉");
+        }
         "message"
     } else if l.contains("telegram") || l.contains("discord") || l.contains("slack") {
         if l.contains("telegram") {
@@ -965,10 +1022,78 @@ fn walk_local_programs_exes(dir: &Path, depth: usize, out: &mut Vec<(String, Pat
     }
 }
 
+/// Normalizes a Windows executable path for cross-source deduplication
+/// (lowercased, `/` -> `\`, redundant internal `\\` collapsed while keeping UNC `\\server\...`).
+fn normalize_exe_key(path: &str) -> Option<String> {
+    let trimmed = path.trim().trim_matches('"');
+    if !trimmed.to_ascii_lowercase().ends_with(".exe") {
+        return None;
+    }
+    let replaced = trimmed.replace('/', "\\");
+    let is_unc = replaced.starts_with("\\\\");
+    let body = if is_unc { &replaced[2..] } else { &replaced };
+    let mut out = String::with_capacity(replaced.len());
+    if is_unc {
+        out.push_str("\\\\");
+    }
+    let mut prev_sep = false;
+    for ch in body.chars() {
+        if ch == '\\' {
+            if !prev_sep {
+                out.push('\\');
+                prev_sep = true;
+            }
+        } else {
+            for lc in ch.to_lowercase() {
+                out.push(lc);
+            }
+            prev_sep = false;
+        }
+    }
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
+fn should_replace_title(
+    current: &str,
+    candidate: &str,
+    current_priority: f32,
+    candidate_priority: f32,
+) -> bool {
+    if current.eq_ignore_ascii_case(candidate) {
+        return false;
+    }
+    if candidate_priority > current_priority + 0.001 {
+        return true;
+    }
+    if current_priority > candidate_priority + 0.001 {
+        return false;
+    }
+    let cur_lower = current.to_lowercase();
+    let cand_lower = candidate.to_lowercase();
+    // Drop noisy `.exe` suffix in favor of clean display title (e.g. "claude.exe" -> "Claude").
+    if cur_lower.ends_with(".exe") && !cand_lower.ends_with(".exe") {
+        return true;
+    }
+    // Prefer canonical shorter base name when current is just a suffix variant (e.g. "QQxin" -> "QQ").
+    if cand_lower.chars().count() >= 2
+        && cur_lower.starts_with(&cand_lower)
+        && !cur_lower.contains(' ')
+        && cand_lower.len() < cur_lower.len()
+    {
+        return true;
+    }
+    false
+}
+
 struct MergedAppBuilder {
     title: String,
     subtitle: String,
     launch_target: String,
+    canonical_exe: Option<String>,
     reveal_path: Option<String>,
     icon_path: Option<String>,
     aliases: Vec<String>,
@@ -979,12 +1104,36 @@ struct MergedAppBuilder {
 
 impl MergedAppBuilder {
     fn merge_from(&mut self, other: Self) {
+        let replace_title =
+            should_replace_title(&self.title, &other.title, self.priority, other.priority);
+        if replace_title {
+            let old_title = std::mem::replace(&mut self.title, other.title);
+            if !old_title.eq_ignore_ascii_case(&self.title)
+                && !self
+                    .aliases
+                    .iter()
+                    .any(|x| x.eq_ignore_ascii_case(&old_title))
+            {
+                self.aliases.push(old_title);
+            }
+        } else if !other.title.eq_ignore_ascii_case(&self.title)
+            && !self
+                .aliases
+                .iter()
+                .any(|x| x.eq_ignore_ascii_case(&other.title))
+        {
+            self.aliases.push(other.title);
+        }
+
         if other.priority > self.priority {
             self.priority = other.priority;
             self.subtitle = other.subtitle;
             if !other.launch_target.is_empty() {
                 self.launch_target = other.launch_target;
             }
+        }
+        if self.canonical_exe.is_none() && other.canonical_exe.is_some() {
+            self.canonical_exe = other.canonical_exe;
         }
         if self.icon_path.is_none() && other.icon_path.is_some() {
             self.icon_path = other.icon_path;
@@ -993,7 +1142,9 @@ impl MergedAppBuilder {
             self.reveal_path = other.reveal_path;
         }
         for a in other.aliases {
-            if !self.aliases.iter().any(|x| x.eq_ignore_ascii_case(&a)) {
+            if !a.eq_ignore_ascii_case(&self.title)
+                && !self.aliases.iter().any(|x| x.eq_ignore_ascii_case(&a))
+            {
                 self.aliases.push(a);
             }
         }
@@ -1009,18 +1160,26 @@ fn push_merged_app(
     entries: &mut Vec<MergedAppBuilder>,
     by_title: &mut HashMap<String, usize>,
     by_target: &mut HashMap<String, usize>,
+    by_exe: &mut HashMap<String, usize>,
     candidate: MergedAppBuilder,
 ) {
     let title_key = candidate.title.to_lowercase();
     let target_key = candidate.launch_target.to_lowercase();
+    let exe_key = candidate.canonical_exe.clone();
     if let Some(&idx) = by_title
         .get(&title_key)
         .or_else(|| by_target.get(&target_key))
+        .or_else(|| exe_key.as_ref().and_then(|k| by_exe.get(k)))
     {
         entries[idx].merge_from(candidate);
+        let winner_title_key = entries[idx].title.to_lowercase();
         by_title.entry(title_key).or_insert(idx);
+        by_title.entry(winner_title_key).or_insert(idx);
         if !target_key.is_empty() {
             by_target.entry(target_key).or_insert(idx);
+        }
+        if let Some(ek) = exe_key {
+            by_exe.entry(ek).or_insert(idx);
         }
         return;
     }
@@ -1029,6 +1188,9 @@ fn push_merged_app(
     if !target_key.is_empty() {
         by_target.insert(target_key, idx);
     }
+    if let Some(ek) = exe_key {
+        by_exe.insert(ek, idx);
+    }
     entries.push(candidate);
 }
 
@@ -1036,6 +1198,7 @@ fn add_builtin_system_tools(
     entries: &mut Vec<MergedAppBuilder>,
     by_title: &mut HashMap<String, usize>,
     by_target: &mut HashMap<String, usize>,
+    by_exe: &mut HashMap<String, usize>,
 ) {
     type SystemToolSpec<'a> = (
         &'a str,
@@ -1166,10 +1329,12 @@ fn add_builtin_system_tools(
             entries,
             by_title,
             by_target,
+            by_exe,
             MergedAppBuilder {
                 title: title.to_owned(),
                 subtitle: sub.to_owned(),
                 launch_target: target.to_owned(),
+                canonical_exe: None,
                 reveal_path: None,
                 icon_path: None,
                 aliases: aliases.iter().map(|s| (*s).to_owned()).collect(),
@@ -1229,6 +1394,7 @@ fn build_seed_apps_index() -> SearchIndex<AppEntry> {
     let mut entries = Vec::new();
     let mut by_title = HashMap::new();
     let mut by_target = HashMap::new();
+    let mut by_exe = HashMap::new();
 
     if let Ok(app_data) = std::env::var("APPDATA") {
         let taskbar = PathBuf::from(app_data)
@@ -1246,10 +1412,12 @@ fn build_seed_apps_index() -> SearchIndex<AppEntry> {
                     &mut entries,
                     &mut by_title,
                     &mut by_target,
+                    &mut by_exe,
                     MergedAppBuilder {
                         title: name,
                         subtitle: "固定应用".to_owned(),
                         launch_target: path_str.clone(),
+                        canonical_exe: None,
                         reveal_path: Some(path_str.clone()),
                         icon_path: Some(path_str),
                         aliases: Vec::new(),
@@ -1262,7 +1430,7 @@ fn build_seed_apps_index() -> SearchIndex<AppEntry> {
         }
     }
 
-    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target);
+    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target, &mut by_exe);
     finalize_merged_apps(entries)
 }
 
@@ -1270,6 +1438,7 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
     let mut entries: Vec<MergedAppBuilder> = Vec::new();
     let mut by_title: HashMap<String, usize> = HashMap::new();
     let mut by_target: HashMap<String, usize> = HashMap::new();
+    let mut by_exe: HashMap<String, usize> = HashMap::new();
 
     // 1. Taskbar Pinned (highest priority — daily favorites) + Start Menu + Desktop
     let mut shortcut_roots: Vec<(PathBuf, &str, f32)> = Vec::new();
@@ -1324,8 +1493,9 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
             let path_str = path.to_string_lossy().into_owned();
             let mut keywords = Vec::new();
             let mut icon_path = Some(path_str.clone());
+            let mut canonical_exe: Option<String> = None;
             if let Some(sc) = scanner {
-                if let Some(resolved) = sc.resolve_shortcut_target(&path) {
+                if let Some((resolved, has_args)) = sc.resolve_shortcut_info(&path) {
                     let resolved_path = Path::new(&resolved);
                     if let Some(stem) = resolved_path.file_stem().and_then(|s| s.to_str()) {
                         if !should_skip_exe_stem(stem) {
@@ -1338,6 +1508,9 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
                             .and_then(|e| e.to_str())
                             .is_some_and(|e| e.eq_ignore_ascii_case("exe"))
                     {
+                        if !has_args {
+                            canonical_exe = normalize_exe_key(&resolved);
+                        }
                         icon_path = Some(resolved);
                     }
                 }
@@ -1346,10 +1519,12 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
                 &mut entries,
                 &mut by_title,
                 &mut by_target,
+                &mut by_exe,
                 MergedAppBuilder {
                     title: name,
                     subtitle: source_label.to_owned(),
                     launch_target: path_str.clone(),
+                    canonical_exe,
                     reveal_path: Some(path_str),
                     icon_path,
                     aliases: Vec::new(),
@@ -1369,14 +1544,17 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
             walk_local_programs_exes(&programs_dir, 0, &mut found_exes);
             for (name, path) in found_exes {
                 let path_str = path.to_string_lossy().into_owned();
+                let canonical_exe = normalize_exe_key(&path_str);
                 push_merged_app(
                     &mut entries,
                     &mut by_title,
                     &mut by_target,
+                    &mut by_exe,
                     MergedAppBuilder {
                         title: name,
                         subtitle: "应用".to_owned(),
                         launch_target: path_str.clone(),
+                        canonical_exe,
                         reveal_path: Some(path_str.clone()),
                         icon_path: Some(path_str),
                         aliases: Vec::new(),
@@ -1400,14 +1578,17 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
             if !app.title.eq_ignore_ascii_case(&clean) {
                 aliases.push(app.title);
             }
+            let canonical_exe = normalize_exe_key(&app.launch_target);
             push_merged_app(
                 &mut entries,
                 &mut by_title,
                 &mut by_target,
+                &mut by_exe,
                 MergedAppBuilder {
                     title: clean,
                     subtitle: app.subtitle,
                     launch_target: app.launch_target,
+                    canonical_exe,
                     reveal_path: app.reveal_path,
                     icon_path: app.icon_path,
                     aliases,
@@ -1420,7 +1601,7 @@ fn build_windows_apps_index(scanner: Option<&dyn AppCatalogScanner>) -> SearchIn
     }
 
     // 4. Built-in bilingual Windows tools
-    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target);
+    add_builtin_system_tools(&mut entries, &mut by_title, &mut by_target, &mut by_exe);
 
     finalize_merged_apps(entries)
 }
@@ -2720,6 +2901,7 @@ mod tests {
                 title: "Weixin".to_owned(),
                 subtitle: "应用".to_owned(),
                 launch_target: r"D:\Weixin\Weixin.exe".to_owned(),
+                canonical_exe: Some(r"d:\weixin\weixin.exe".to_owned()),
                 reveal_path: Some(r"D:\Weixin\Weixin.exe".to_owned()),
                 icon_path: Some(r"D:\Weixin\Weixin.exe".to_owned()),
                 aliases: Vec::new(),
@@ -2731,6 +2913,7 @@ mod tests {
                 title: "微信开发者工具".to_owned(),
                 subtitle: "应用".to_owned(),
                 launch_target: r"D:\WeChatDevTools\微信开发者工具.exe".to_owned(),
+                canonical_exe: None,
                 reveal_path: None,
                 icon_path: None,
                 aliases: Vec::new(),
@@ -2742,6 +2925,7 @@ mod tests {
                 title: "企业微信".to_owned(),
                 subtitle: "应用".to_owned(),
                 launch_target: r"D:\WXWork\WXWork.exe".to_owned(),
+                canonical_exe: None,
                 reveal_path: None,
                 icon_path: None,
                 aliases: Vec::new(),
@@ -2771,6 +2955,115 @@ mod tests {
                 .first()
                 .map(|h| h.doc.payload.title.as_str()),
             Some("企业微信")
+        );
+    }
+
+    #[test]
+    fn qq_deduplicates_by_canonical_exe_and_matches_all_aliases_and_ime_forms() {
+        let mut entries = Vec::new();
+        let mut by_title = HashMap::new();
+        let mut by_target = HashMap::new();
+        let mut by_exe = HashMap::new();
+
+        // Insert QQxin BEFORE QQ to prove order-independent canonical title selection.
+        push_merged_app(
+            &mut entries,
+            &mut by_title,
+            &mut by_target,
+            &mut by_exe,
+            MergedAppBuilder {
+                title: "QQxin".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"C:\ProgramData\Start Menu\QQ\QQxin.lnk".to_owned(),
+                canonical_exe: normalize_exe_key(r"D:\QQxin\QQ.exe"),
+                reveal_path: Some(r"C:\ProgramData\Start Menu\QQ\QQxin.lnk".to_owned()),
+                icon_path: Some(r"D:\QQxin\QQ.exe".to_owned()),
+                aliases: Vec::new(),
+                keywords: vec!["qq".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+        );
+        push_merged_app(
+            &mut entries,
+            &mut by_title,
+            &mut by_target,
+            &mut by_exe,
+            MergedAppBuilder {
+                title: "QQ".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"C:\ProgramData\Start Menu\QQ\QQ.lnk".to_owned(),
+                canonical_exe: normalize_exe_key(r"D:\\QQxin\QQ.exe"),
+                reveal_path: Some(r"C:\ProgramData\Start Menu\QQ\QQ.lnk".to_owned()),
+                icon_path: Some(r"D:\QQxin\QQ.exe".to_owned()),
+                aliases: Vec::new(),
+                keywords: vec!["qq".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+        );
+        push_merged_app(
+            &mut entries,
+            &mut by_title,
+            &mut by_target,
+            &mut by_exe,
+            MergedAppBuilder {
+                title: "QQ音乐".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"C:\ProgramData\Start Menu\QQ音乐\QQ音乐.lnk".to_owned(),
+                canonical_exe: normalize_exe_key(r"D:\QQMusic\QQMusic.exe"),
+                reveal_path: None,
+                icon_path: Some(r"D:\QQMusic\QQMusic.exe".to_owned()),
+                aliases: Vec::new(),
+                keywords: vec!["qqmusic".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+        );
+        // Shortcut with CLI args keeps `canonical_exe: None` so it does not collapse into QQ音乐.
+        push_merged_app(
+            &mut entries,
+            &mut by_title,
+            &mut by_target,
+            &mut by_exe,
+            MergedAppBuilder {
+                title: "听歌识曲".to_owned(),
+                subtitle: "应用".to_owned(),
+                launch_target: r"C:\ProgramData\Start Menu\QQ音乐\听歌识曲.lnk".to_owned(),
+                canonical_exe: None,
+                reveal_path: None,
+                icon_path: Some(r"D:\QQMusic\QQMusic.exe".to_owned()),
+                aliases: Vec::new(),
+                keywords: vec!["qqmusic".to_owned()],
+                priority: 0.98,
+                can_elevate: true,
+            },
+        );
+
+        assert_eq!(entries.len(), 3, "QQxin and QQ must merge into one entry");
+        let idx = finalize_merged_apps(entries);
+
+        for q in [
+            "qq", "QQ", "Qq", "q'q", "ｑｑ", "ＱＱ", "扣扣", "txqq", "腾讯qq", "qqxin",
+        ] {
+            let compiled = CompiledSearchQuery::compile(q).expect("query compiles");
+            let hits = idx.search(&compiled, 5, || false);
+            assert_eq!(
+                hits.first().map(|h| h.doc.payload.title.as_str()),
+                Some("QQ"),
+                "query '{q}' should rank QQ #1, got {:?}",
+                hits.iter()
+                    .map(|h| (&h.doc.payload.title, h.match_score))
+                    .collect::<Vec<_>>()
+            );
+        }
+
+        let music_q = CompiledSearchQuery::compile("qq音乐").expect("query compiles");
+        assert_eq!(
+            idx.search(&music_q, 5, || false)
+                .first()
+                .map(|h| h.doc.payload.title.as_str()),
+            Some("QQ音乐")
         );
     }
 }

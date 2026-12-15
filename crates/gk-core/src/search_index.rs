@@ -17,6 +17,26 @@ use nucleo_matcher::pattern::Pattern;
 use crate::matching::FuzzyMatcher;
 use crate::pinyin::{expand_mixed_query_to_pinyin, is_hanzi, PinyinIndexEntry};
 
+/// Folds fullwidth ASCII (`U+FF01..=U+FF5E`) and ideographic spaces (`U+3000`) to standard ASCII
+/// so queries entered while Chinese IME fullwidth mode is active (e.g. `ｑｑ`, `ＱＱ`, `ｗｘ`)
+/// match identically to halfwidth ASCII input.
+#[must_use]
+pub fn normalize_query_text(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '\u{3000}' => out.push(' '),
+            '\u{FF01}'..='\u{FF5E}' => {
+                if let Some(ascii) = char::from_u32(ch as u32 - 0xFEE0) {
+                    out.push(ascii);
+                }
+            }
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 /// Computes a 64-bit presence mask for ASCII letters (`a-z` -> bits `0..26`) and digits (`0-9` -> `26..36`).
 #[inline]
 #[must_use]
@@ -51,21 +71,21 @@ impl CompiledToken {
         let lower = trimmed.to_lowercase();
         let compact_ascii: String = trimmed
             .chars()
-            .filter(|c| !c.is_whitespace())
+            .filter(|c| c.is_alphanumeric())
             .flat_map(char::to_lowercase)
             .collect();
         let has_hanzi = trimmed.chars().any(is_hanzi);
         let has_ascii = trimmed.chars().any(|c| c.is_ascii_alphanumeric());
         let ascii_mask = ascii_char_bitmask(&compact_ascii);
-        let full_pattern = FuzzyMatcher::compile_pattern(trimmed);
+        let full_pattern = FuzzyMatcher::compile_pattern_ignore_case(trimmed);
         let compact_pattern = if compact_ascii.is_empty() {
             None
         } else {
-            Some(FuzzyMatcher::compile_pattern(&compact_ascii))
+            Some(FuzzyMatcher::compile_pattern_ignore_case(&compact_ascii))
         };
         let mixed_expanded = if has_hanzi && has_ascii {
             let expanded = expand_mixed_query_to_pinyin(trimmed);
-            let pat = FuzzyMatcher::compile_pattern(&expanded);
+            let pat = FuzzyMatcher::compile_pattern_ignore_case(&expanded);
             Some((expanded, pat))
         } else {
             None
@@ -105,7 +125,8 @@ impl CompiledSearchQuery {
     /// Compiles `query` once for zero-recompilation search across an entire [`SearchIndex`].
     #[must_use]
     pub fn compile(query: &str) -> Option<Self> {
-        let trimmed = query.trim();
+        let normalized = normalize_query_text(query);
+        let trimmed = normalized.trim();
         if trimmed.is_empty() {
             return None;
         }
@@ -364,6 +385,19 @@ fn score_token_on_doc<T>(
         best_indices = m.indices;
     }
 
+    // 1a. Separator-tolerant fallback (e.g. Chinese IME pinyin apostrophe "q'q" -> "QQ", "wei'xin" -> "Weixin")
+    if best_score < 0.99 && tok.compact_ascii != tok.lower {
+        if let Some(compact_pat) = tok.compact_pattern.as_ref() {
+            if let Some(m) = matcher.match_compiled(&tok.compact_ascii, compact_pat, &doc.title) {
+                let weighted = (m.score * 0.99).min(0.99);
+                if weighted > best_score {
+                    best_score = weighted;
+                    best_indices = m.indices;
+                }
+            }
+        }
+    }
+
     // 1b. Space/punctuation-free compact title match (e.g. "cherrystudio" -> "Cherry Studio", "7zip" -> "7-Zip")
     if !tok.compact_ascii.is_empty() && !doc.title_compact.is_empty() {
         if doc.title_compact == tok.compact_ascii {
@@ -382,7 +416,10 @@ fn score_token_on_doc<T>(
     // 2. Bilingual / localized aliases (exact alias matches rank alongside exact titles so
     // localized names like "微信" -> "Weixin" or "vscode" -> "Visual Studio Code" beat compound prefixes)
     for alias in &doc.aliases {
-        if alias.title.eq_ignore_ascii_case(&tok.raw) {
+        if alias.title.eq_ignore_ascii_case(&tok.raw)
+            || (!tok.compact_ascii.is_empty()
+                && alias.title.eq_ignore_ascii_case(&tok.compact_ascii))
+        {
             if 0.985 > best_score {
                 best_score = 0.985;
                 best_indices.clear();
@@ -404,6 +441,18 @@ fn score_token_on_doc<T>(
                 best_score = weighted;
                 // Keep title indices empty when hit came from an alias so highlights never misalign.
                 best_indices.clear();
+            }
+        } else if tok.compact_ascii != tok.lower {
+            if let Some(compact_pat) = tok.compact_pattern.as_ref() {
+                if let Some(m) =
+                    matcher.match_compiled(&tok.compact_ascii, compact_pat, &alias.title)
+                {
+                    let weighted = (m.score * 0.95).min(0.97);
+                    if weighted > best_score {
+                        best_score = weighted;
+                        best_indices.clear();
+                    }
+                }
             }
         }
     }
@@ -657,6 +706,19 @@ mod tests {
                 .map(|h| h.doc.payload),
             Some("chrome")
         );
+
+        // Fullwidth ASCII, IME pinyin apostrophe, and mixed-case queries
+        for q in ["ｗｅｃｈａｔ", "Wech", "wei'xin", "ＷＸ"] {
+            let compiled = CompiledSearchQuery::compile(q).expect("compiled");
+            assert_eq!(
+                index
+                    .search(&compiled, 5, || false)
+                    .first()
+                    .map(|h| h.doc.payload),
+                Some("wechat"),
+                "query '{q}' should match wechat"
+            );
+        }
     }
 
     #[test]

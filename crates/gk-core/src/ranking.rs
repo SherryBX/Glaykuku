@@ -112,17 +112,24 @@ pub fn compute_context_boost(active_app: Option<&str>, provider_id: &str) -> f32
     0.0
 }
 
-/// Checks whether `query` is a case-insensitive exact or prefix match of `title`.
+/// Checks whether `query` is a case-insensitive exact or prefix match of `title`,
+/// normalizing fullwidth ASCII and Chinese IME pinyin apostrophes (e.g. `ｑｑ`, `q'q`).
 #[must_use]
 pub fn detect_exact_and_prefix(query: &str, title: &str) -> (bool, bool) {
-    let q = query.trim().to_lowercase();
+    let normalized_q = crate::search_index::normalize_query_text(query);
+    let q = normalized_q.trim().to_lowercase();
     let t = title.trim().to_lowercase();
     if q.is_empty() || t.is_empty() {
         return (false, false);
     }
     if q == t {
-        (true, true)
-    } else if t.starts_with(&q) {
+        return (true, true);
+    }
+    let q_no_apos: String = q.chars().filter(|&c| c != '\'' && c != '’').collect();
+    if !q_no_apos.is_empty() && q_no_apos == t {
+        return (true, true);
+    }
+    if t.starts_with(&q) || (!q_no_apos.is_empty() && t.starts_with(&q_no_apos)) {
         (false, true)
     } else {
         (false, false)

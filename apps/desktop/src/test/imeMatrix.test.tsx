@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BarApp } from '../bar/BarApp';
 import { SearchInput } from '../bar/SearchInput';
 import type { SearchResultItem } from '../ipc/client';
 import { useBarStore } from '../state/barStore';
@@ -132,5 +133,59 @@ describe('M03-11 IME safety matrix (Microsoft Pinyin, Sogou IME, WeChat IME)', (
     expect(onHideBar).not.toHaveBeenCalled();
     expect(onQueryChange).not.toHaveBeenCalled();
     expect(onExecutePrimary).not.toHaveBeenCalled();
+  });
+
+  it('recovers composing flag after bar hide/blur without compositionEnd and suppresses false no-results during IME', () => {
+    const onQueryChange = vi.fn();
+    useBarStore.setState({
+      query: '',
+      seq: 0,
+      lastResultSeq: 0,
+      results: [],
+      selectedId: null,
+      selectedIndex: 0,
+      isComposing: false,
+      visible: true,
+    });
+
+    const { unmount } = render(<SearchInput onQueryChange={onQueryChange} />);
+    const input = screen.getByRole<HTMLInputElement>('combobox');
+
+    // Start composing, then hide the bar without WebView2 ever firing compositionEnd.
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: 'q' } });
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(useBarStore.getState().isComposing).toBe(true);
+
+    act(() => {
+      useBarStore.getState().setVisible(false);
+    });
+    expect(useBarStore.getState().isComposing).toBe(false);
+
+    // Reopen and type "qq" in English mode -> must dispatch immediately instead of staying stuck!
+    act(() => {
+      useBarStore.getState().setVisible(true);
+    });
+    fireEvent.change(input, { target: { value: 'qq' } });
+    expect(onQueryChange).toHaveBeenCalledWith('qq');
+    unmount();
+
+    // Verify BarApp does NOT flash "no results" while IME is composing preedit text.
+    useBarStore.setState({
+      query: '',
+      seq: 0,
+      lastResultSeq: 0,
+      results: [],
+      selectedId: null,
+      selectedIndex: 0,
+      loading: false,
+      isComposing: false,
+      visible: true,
+    });
+    render(<BarApp />);
+    const barInput = screen.getByRole<HTMLInputElement>('combobox');
+    fireEvent.compositionStart(barInput);
+    fireEvent.change(barInput, { target: { value: 'qq' } });
+    expect(screen.queryByTestId('gk-inline-no-results')).not.toBeInTheDocument();
   });
 });

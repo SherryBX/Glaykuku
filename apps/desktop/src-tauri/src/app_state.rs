@@ -113,13 +113,18 @@ impl AppState {
 
         let engine_config = if cfg!(debug_assertions) {
             QueryEngineConfig {
-                // Allow comfortable local/file budgets in unoptimized debug builds while release keeps strict 8ms/30ms.
-                local_budget_override: Some(std::time::Duration::from_millis(80)),
-                files_budget_override: Some(std::time::Duration::from_millis(140)),
+                local_budget_override: Some(std::time::Duration::from_millis(100)),
+                files_budget_override: Some(std::time::Duration::from_millis(160)),
                 ..QueryEngineConfig::default()
             }
         } else {
-            QueryEngineConfig::default()
+            QueryEngineConfig {
+                // Keep first_frame_budget at 12ms so fast queries still flush in ~1-2ms, while
+                // giving Windows cold-wakeup scheduler jitter room so local apps never abort at 8ms.
+                local_budget_override: Some(std::time::Duration::from_millis(45)),
+                files_budget_override: Some(std::time::Duration::from_millis(90)),
+                ..QueryEngineConfig::default()
+            }
         };
 
         let state = Self {

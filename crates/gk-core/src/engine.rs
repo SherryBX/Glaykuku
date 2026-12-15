@@ -260,7 +260,7 @@ impl QueryEngine {
                                 Err(_elapsed) => {
                                     abort_handle.abort();
                                     provider_cancel.cancel();
-                                    tracing::debug!(provider = %provider_id, budget_ms = budget.as_millis(), "provider exceeded tier budget");
+                                    tracing::warn!(provider = %provider_id, budget_ms = budget.as_millis(), "provider exceeded tier budget");
                                 }
                             }
                         }

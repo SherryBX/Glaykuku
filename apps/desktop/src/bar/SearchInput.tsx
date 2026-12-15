@@ -49,7 +49,9 @@ export function SearchInput({
   const displayMode = useBarStore((state) => state.displayMode);
   const flyoutOpen = useBarStore((state) => state.flyoutOpen);
   const detachedView = useBarStore((state) => state.detachedView);
+  const visible = useBarStore((state) => state.visible);
   const setQuery = useBarStore((state) => state.setQuery);
+  const setComposing = useBarStore((state) => state.setComposing);
   const reset = useBarStore((state) => state.reset);
   const stepSelection = useBarStore((state) => state.stepSelection);
   const setFlyoutOpen = useBarStore((state) => state.setFlyoutOpen);
@@ -61,6 +63,14 @@ export function SearchInput({
   const clearPostCompTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    if (!visible) {
+      composingRef.current = false;
+      justEndedCompositionRef.current = false;
+      setComposing(false);
+    }
+  }, [setComposing, visible]);
+
+  useEffect(() => {
     return () => {
       if (clearPostCompTimerRef.current !== null) {
         clearTimeout(clearPostCompTimerRef.current);
@@ -70,6 +80,19 @@ export function SearchInput({
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const nextValue = event.target.value;
+    // Self-heal stale composing state if WebView2 hid/blurred mid-IME without emitting compositionend.
+    const native = event.nativeEvent;
+    const isRealNonImeInput =
+      typeof InputEvent !== 'undefined' &&
+      native instanceof InputEvent &&
+      !native.isComposing &&
+      native.inputType !== 'insertCompositionText' &&
+      native.inputType !== 'deleteCompositionText';
+    if (composingRef.current && isRealNonImeInput) {
+      composingRef.current = false;
+      setComposing(false);
+    }
+
     if (!composingRef.current && onQueryChange) {
       // Let `onQueryChange` (`beginQuery`) perform one atomic store update; fall back to `setQuery`
       // only if a custom/test callback did not update the store itself.
@@ -85,6 +108,7 @@ export function SearchInput({
   const handleCompositionStart = () => {
     composingRef.current = true;
     justEndedCompositionRef.current = false;
+    setComposing(true);
     if (clearPostCompTimerRef.current !== null) {
       clearTimeout(clearPostCompTimerRef.current);
       clearPostCompTimerRef.current = null;
@@ -93,6 +117,7 @@ export function SearchInput({
 
   const handleCompositionEnd = (event: CompositionEvent<HTMLInputElement>) => {
     composingRef.current = false;
+    setComposing(false);
     // Guard against Sogou/WeChat IME dispatching Enter in the same event-loop turn after compositionend.
     justEndedCompositionRef.current = true;
     if (clearPostCompTimerRef.current !== null) {
@@ -114,6 +139,14 @@ export function SearchInput({
     }
   };
 
+  const handleBlur = () => {
+    if (composingRef.current) {
+      composingRef.current = false;
+      justEndedCompositionRef.current = false;
+      setComposing(false);
+    }
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const el = event.currentTarget;
     const selStart = el.selectionStart ?? el.value.length;
@@ -132,6 +165,9 @@ export function SearchInput({
       caretAtEnd,
       hasTextSelection,
       onClearQuery: () => {
+        composingRef.current = false;
+        justEndedCompositionRef.current = false;
+        setComposing(false);
         reset();
         onQueryChange?.('');
       },
@@ -193,6 +229,7 @@ export function SearchInput({
       onChange={handleChange}
       onCompositionStart={handleCompositionStart}
       onCompositionEnd={handleCompositionEnd}
+      onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       autoComplete="off"
       spellCheck={false}

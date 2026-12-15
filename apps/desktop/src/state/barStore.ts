@@ -13,6 +13,7 @@ export interface BarState {
   selectedId: string | null;
   selectedIndex: number;
   loading: boolean;
+  isComposing: boolean;
   hint: string | null;
   errorMessage: string | null;
   displayMode: ResultDisplayMode;
@@ -26,6 +27,7 @@ export interface BarState {
   backdropUrl: string | null;
   setQuery: (query: string) => void;
   setLoading: (loading: boolean) => void;
+  setComposing: (composing: boolean) => void;
   beginQuery: (text: string) => number;
   applyQueryResults: (payload: QueryResultsPayload) => boolean;
   setResults: (results: SearchResultItem[]) => void;
@@ -68,6 +70,7 @@ const initialState = {
   selectedId: null as string | null,
   selectedIndex: 0,
   loading: false,
+  isComposing: false,
   hint: null as string | null,
   errorMessage: null as string | null,
   /** ADR-0003: Inline mode is strictly the default; Panel mode is opt-in via settings. */
@@ -89,6 +92,9 @@ export const useBarStore = create<BarState>((set, get) => ({
   },
   setLoading: (loading) => {
     set({ loading });
+  },
+  setComposing: (isComposing) => {
+    set({ isComposing });
   },
   beginQuery: (text) => {
     const nextSeq = get().seq + 1;
@@ -228,6 +234,7 @@ export const useBarStore = create<BarState>((set, get) => ({
       selectedId: null,
       selectedIndex: 0,
       loading: false,
+      isComposing: false,
       hint: null,
       errorMessage: null,
       flyoutOpen: false,

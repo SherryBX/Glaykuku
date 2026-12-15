@@ -109,6 +109,10 @@ impl AppCatalogScanner for NativeWindowsAppScanner {
     }
 
     fn resolve_shortcut_target(&self, lnk_path: &Path) -> Option<String> {
+        self.resolve_shortcut_info(lnk_path).map(|(path, _)| path)
+    }
+
+    fn resolve_shortcut_info(&self, lnk_path: &Path) -> Option<(String, bool)> {
         if !lnk_path
             .extension()
             .and_then(|e| e.to_str())
@@ -141,10 +145,20 @@ impl AppCatalogScanner for NativeWindowsAppScanner {
         let raw = String::from_utf16_lossy(&buf[..len]);
         let expanded = expand_windows_env_vars(&raw);
         if expanded.trim().is_empty() {
-            None
-        } else {
-            Some(expanded)
+            return None;
         }
+        let mut args_buf = [0u16; 260];
+        // SAFETY: `args_buf` is a writable UTF-16 buffer receiving null-terminated shortcut arguments.
+        let has_args = unsafe { link.GetArguments(&mut args_buf).is_ok() } && {
+            let alen = args_buf
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(args_buf.len());
+            !String::from_utf16_lossy(&args_buf[..alen])
+                .trim()
+                .is_empty()
+        };
+        Some((expanded, has_args))
     }
 }
 
@@ -636,7 +650,25 @@ fn clean_exe_path(raw: &str) -> Option<String> {
     }
     let cleaned = expand_windows_env_vars(s.trim().trim_matches('"'));
     if cleaned.to_ascii_lowercase().ends_with(".exe") {
-        Some(cleaned)
+        let is_unc = cleaned.starts_with(r"\\");
+        let body = if is_unc { &cleaned[2..] } else { &cleaned };
+        let mut normalized = String::with_capacity(cleaned.len());
+        if is_unc {
+            normalized.push_str(r"\\");
+        }
+        let mut prev_sep = false;
+        for ch in body.chars() {
+            if ch == '\\' {
+                if !prev_sep {
+                    normalized.push('\\');
+                    prev_sep = true;
+                }
+            } else {
+                normalized.push(ch);
+                prev_sep = false;
+            }
+        }
+        Some(normalized)
     } else {
         None
     }
@@ -692,6 +724,10 @@ mod tests {
         assert_eq!(
             clean_exe_path(r"D:\PicGo\PicGo.exe,0"),
             Some(r"D:\PicGo\PicGo.exe".to_owned())
+        );
+        assert_eq!(
+            clean_exe_path(r"D:\\QQMusic\QQMusic.exe"),
+            Some(r"D:\QQMusic\QQMusic.exe".to_owned())
         );
         assert_eq!(clean_exe_path(r"D:\ZCode\uninstallerIcon.ico"), None);
     }

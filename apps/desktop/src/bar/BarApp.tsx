@@ -63,9 +63,12 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   );
 
   const query = useBarStore((state) => state.query);
+  const seq = useBarStore((state) => state.seq);
+  const lastResultSeq = useBarStore((state) => state.lastResultSeq);
   const results = useBarStore((state) => state.results);
   const selectedIndex = useBarStore((state) => state.selectedIndex);
   const loading = useBarStore((state) => state.loading);
+  const isComposing = useBarStore((state) => state.isComposing);
   const hint = useBarStore((state) => state.hint);
   const errorMessage = useBarStore((state) => state.errorMessage);
   const displayMode = useBarStore((state) => state.displayMode);
@@ -466,6 +469,8 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
       results={results}
       selectedIndex={selectedIndex}
       loading={loading}
+      isComposing={isComposing}
+      pendingQuery={lastResultSeq < seq}
       hint={hint}
       errorMessage={errorMessage}
       confirmDangerous={confirmDangerousKey !== null}
