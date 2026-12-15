@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemAppearance, type ThemePreference } from '../design/theme';
+import { useT } from '../i18n';
 import {
   events,
   executeAction,
@@ -50,7 +51,27 @@ function parseThemePreference(value: string | null | undefined): ThemePreference
   return 'system';
 }
 
+type TriggerI18nKey =
+  'bar.triggerWeb' | 'bar.triggerCalc' | 'bar.triggerCommands' | 'bar.triggerFiles';
+
+function detectTriggerKey(query: string): TriggerI18nKey | null {
+  if (query.startsWith('?') || query.startsWith('？')) {
+    return 'bar.triggerWeb';
+  }
+  if (query.startsWith('=')) {
+    return 'bar.triggerCalc';
+  }
+  if (query.startsWith('>')) {
+    return 'bar.triggerCommands';
+  }
+  if (/^f\s/i.test(query)) {
+    return 'bar.triggerFiles';
+  }
+  return null;
+}
+
 export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}) {
+  const t = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastRequestedHeightRef = useRef<number>(SINGLE_ROW_WINDOW_HEIGHT);
@@ -525,9 +546,13 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
     );
   }
 
+  const triggerKey = detectTriggerKey(query);
+  const triggerLabel = triggerKey ? t(triggerKey) : null;
+
   return (
     <BarShell
       leftSlot={<SearchIcon loading={loading} active={query.trim().length > 0} />}
+      triggerLabel={triggerLabel}
       backdropImageUrl={backdropUrl}
       {...(motionClassName !== undefined ? { motionClassName } : {})}
       onHideBar={requestHide}

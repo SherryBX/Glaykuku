@@ -15,6 +15,7 @@ describe('SettingsApp native preferences shell', () => {
 
     fireEvent.click(screen.getByTestId('gk-settings-nav-appearance'));
     expect(screen.getByTestId('gk-settings-section-appearance')).toBeTruthy();
+    expect(screen.getByTestId('gk-settings-preview')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('gk-settings-theme-light'));
     expect(document.documentElement.dataset['theme']).toBe('light');
@@ -40,5 +41,20 @@ describe('SettingsApp native preferences shell', () => {
     const panelRadio = screen.getByTestId('gk-settings-mode-panel');
     fireEvent.click(panelRadio);
     expect(panelRadio.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('captures key combinations via the interactive hotkey recorder and supports Escape cancel', () => {
+    render(<SettingsApp />);
+    const recordBtn = screen.getByTestId('gk-settings-hotkey-record');
+    fireEvent.click(recordBtn);
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true, shiftKey: true });
+
+    const hotkeyInput = screen.getByTestId<HTMLInputElement>('gk-settings-hotkey-input');
+    expect(hotkeyInput.value).toBe('Ctrl+Shift+K');
+    expect(screen.getByTestId('gk-settings-status')).toBeTruthy();
+
+    fireEvent.click(recordBtn);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(hotkeyInput.value).toBe('Ctrl+Shift+K');
   });
 });

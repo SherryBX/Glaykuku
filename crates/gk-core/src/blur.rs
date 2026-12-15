@@ -195,11 +195,11 @@ pub fn encode_bgra_as_bmp(bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
 /// Runs the complete SnapshotBlur CPU pipeline: adaptive downsample → three-pass box blur → 32bpp BMP.
 #[must_use]
 pub fn snapshot_blur_to_bmp(src_bgra: &[u8], width: u32, height: u32) -> Vec<u8> {
-    // Use 5× downsample (radius 3, σ ≈ 18px) for tall full-canvas captures so real desktop shapes
-    // remain softly recognizable behind the translucent frosted glass while staying super fast
-    // (~15ms debug / <0.6ms release) even during live window drag updates.
+    // Use 5× downsample (radius 5, σ ≈ 25px) for tall full-canvas captures so real desktop shapes
+    // melt into silky iOS/macOS frosted-glass color clouds while keeping O(1)-per-pixel speed
+    // (~15ms debug / <0.7ms release) even during live window drag updates.
     let (factor, radius) = if height > 240 {
-        (5, 3)
+        (5, 5)
     } else {
         (SNAPSHOT_DOWNSAMPLE, SNAPSHOT_BLUR_RADIUS)
     };

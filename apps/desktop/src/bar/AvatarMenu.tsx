@@ -1,5 +1,6 @@
 import { useT } from '../i18n';
 import type { ResultDisplayMode } from '../state/barStore';
+import { KeycapGroup } from './KeycapGroup';
 import styles from './AvatarMenu.module.css';
 
 export interface AvatarMenuProps {
@@ -65,7 +66,7 @@ export function AvatarMenu({
                     </svg>
                     <span>{t('bar.menuSettings')}</span>
                   </span>
-                  <span className={styles.badge}>Ctrl+,</span>
+                  <KeycapGroup shortcut="Ctrl+," />
                 </button>
               </li>
               <li role="separator" className={styles.divider} />

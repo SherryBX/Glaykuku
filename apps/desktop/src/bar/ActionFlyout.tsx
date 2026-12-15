@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import type { SearchAction } from '../ipc/client';
+import { KeycapGroup } from './KeycapGroup';
 import styles from './ActionFlyout.module.css';
 
 export interface ActionFlyoutProps {
@@ -124,7 +125,7 @@ export function ActionFlyout({
                       <span>{action.title}</span>
                     </span>
                     {action.shortcut ? (
-                      <kbd className={styles.shortcut}>{action.shortcut}</kbd>
+                      <KeycapGroup shortcut={action.shortcut} prominent={isSelected} />
                     ) : null}
                   </button>
                 </li>

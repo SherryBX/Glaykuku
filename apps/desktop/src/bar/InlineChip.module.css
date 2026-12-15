@@ -21,7 +21,7 @@
   padding-right: var(--gk-chip-pad-right);
   border-radius: var(--gk-chip-radius);
   background: var(--gk-surface-chip);
-  box-shadow: inset 0 0 0 1px var(--gk-chip-border);
+  box-shadow: var(--gk-chip-shadow);
   color: var(--gk-text-chip-title);
   box-sizing: border-box;
   border: 0;
@@ -29,8 +29,8 @@
   will-change: transform, opacity;
   transition:
     background var(--gk-duration-hover) var(--gk-ease-out),
-    transform var(--gk-duration-hover) var(--gk-ease-spring);
-  animation: gk-chip-enter var(--gk-duration-chip) var(--gk-ease-spring) both;
+    transform var(--gk-duration-hover) var(--gk-ease-out);
+  animation: gk-chip-enter var(--gk-duration-chip) var(--gk-ease-out) both;
 }
 
 .chip:hover {
@@ -133,7 +133,7 @@
   font-family: var(--gk-font-small);
   font-size: var(--gk-font-size-counter);
   font-weight: var(--gk-font-weight-chip-title);
-  color: var(--gk-text-chip-sub);
+  color: var(--gk-text-muted);
   background: var(--gk-counter-bg);
   border: 0;
   border-radius: var(--gk-counter-radius);
@@ -141,6 +141,11 @@
   white-space: nowrap;
   flex-shrink: 0;
   cursor: pointer;
+  transition: background var(--gk-duration-hover) var(--gk-ease-out);
+}
+
+.counter:hover {
+  background: var(--gk-counter-hover-bg);
 }
 
 .returnPill {
@@ -153,6 +158,7 @@
   border: 1px solid var(--gk-pill-inverted-border);
   border-radius: var(--gk-return-pill-radius);
   background: var(--gk-pill-inverted-bg);
+  box-shadow: var(--gk-kbd-shadow);
   color: var(--gk-pill-inverted-fg);
   box-sizing: border-box;
   font-family: var(--gk-font-small);

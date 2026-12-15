@@ -1,7 +1,7 @@
 /*
- * Glaykuku Design Tokens — Modern Matte Frosted Glass (Linear × Raycast × macOS Sequoia)
- * Zero glossy optical reflections, zero corner glare, zero speckled grain.
- * Calm neutral smoked frost over blurred desktop, uniform 1px precision border, taut 14px bar & 12px panels.
+ * Glaykuku Design Tokens — Architectural Smoked Obsidian & Warm Alabaster Glass
+ * Informed by Linear, Cosmos, 60fps.design, and Windows 11 Fluent / macOS Sequoia.
+ * Zero glossy diagonal glare, zero speckled noise, zero nested double-bordered clutter.
  */
 
 :root {
@@ -22,20 +22,21 @@
   --gk-chip-sub-max: 92px;
   --gk-chip-icon: 20px;
   --gk-icon-img-inset: 2px;
-  --gk-chip-tile-size: 24px;
+  --gk-chip-tile-size: 22px;
   --gk-chip-tile-icon: 13px;
   --gk-chip-tile-radius: 6px;
-  --gk-panel-tile-size: 32px;
-  --gk-panel-tile-icon: 15px;
+  --gk-panel-tile-size: 28px;
+  --gk-panel-tile-icon: 14px;
   --gk-panel-tile-radius: 7px;
   --gk-action-icon: 15px;
   --gk-chip-height: 34px;
-  --gk-chip-pad-x: 6px;
+  --gk-chip-pad-x: 7px;
   --gk-chip-pad-right: 7px;
   --gk-chip-gap: 8px;
-  --gk-chip-meta-gap: 5px;
-  --gk-counter-pad-x: 6px;
-  --gk-counter-pad-y: 1px;
+  --gk-chip-meta-gap: 6px;
+  --gk-keycap-gap: 4px;
+  --gk-counter-pad-x: 5px;
+  --gk-counter-pad-y: 2px;
   --gk-counter-radius: 5px;
   --gk-return-pill-size: 21px;
   --gk-return-pill-radius: 5px;
@@ -43,27 +44,35 @@
   --gk-flyout-radius: 12px;
   --gk-flyout-offset: 8px;
   --gk-flyout-width: 280px;
-  --gk-avatar-menu-width: 248px;
-  --gk-flyout-pad: 8px;
+  --gk-avatar-menu-width: 252px;
+  --gk-flyout-pad: 7px;
   --gk-flyout-item-height: 36px;
   --gk-flyout-item-radius: 7px;
   --gk-flyout-item-gap: 10px;
   --gk-flyout-divider-my: 5px;
-  --gk-panel-row-height: 52px;
+  --gk-panel-row-height: 46px;
   --gk-panel-row-radius: 8px;
   --gk-panel-row-pad-x: 12px;
-  --gk-panel-row-gap: 12px;
-  --gk-meta-gap: 2px;
-  --gk-panel-pad: 8px;
-  --gk-panel-max-height: 456px;
-  --gk-panel-footer-height: 34px;
+  --gk-panel-row-gap: 11px;
+  --gk-meta-gap: 8px;
+  --gk-panel-pad: 7px;
+  --gk-panel-max-height: 422px;
+  --gk-panel-footer-height: 35px;
   --gk-panel-footer-gap: 14px;
   --gk-detached-height: 420px;
   --gk-detached-pad: 16px;
   --gk-font-size-shortcut: 11px;
   --gk-font-size-counter: 11px;
-  --gk-shortcut-pad-x: 7px;
+  --gk-shortcut-pad-x: 6px;
   --gk-shortcut-pad-y: 2px;
+  --gk-return-key-w: 22px;
+  --gk-return-key-h: 20px;
+  --gk-kbd-min-w: 20px;
+  --gk-kbd-height: 20px;
+  --gk-kbd-glyph-size: 10px;
+  --gk-trigger-pill-height: 22px;
+  --gk-trigger-pill-pad-x: 7px;
+  --gk-trigger-pill-radius: 6px;
   --gk-scrollbar-size: 5px;
   --gk-scrollbar-radius: 999px;
   --gk-snapshot-canvas-height: 520px;
@@ -103,6 +112,14 @@
   --gk-settings-toggle-travel: 16px;
   --gk-settings-pill-pad: 4px 10px;
   --gk-settings-banner-pad: 10px 14px;
+  --gk-preview-stage-pad: 22px 20px;
+  --gk-preview-bar-h: 40px;
+  --gk-preview-bar-pad: 0 10px 0 13px;
+  --gk-preview-avatar: 24px;
+  --gk-preview-row-h: 34px;
+  --gk-preview-gap: 6px;
+  --gk-preview-icon: 14px;
+  --gk-preview-panel-pad: 6px;
 
   /* §2 Typography */
   --gk-font-display:
@@ -117,105 +134,161 @@
   --gk-line-height-input: 1.35;
   --gk-font-feature-input: 'kern' 1, 'liga' 1;
   --gk-font-feature-numeric: 'tnum' 1, 'lnum' 1;
-  --gk-font-size-chip-title: 13px;
+  --gk-font-size-chip-title: 13.5px;
   --gk-font-weight-chip-title: 500;
-  --gk-font-weight-match: 650;
-  --gk-letter-spacing-chip: -0.012em;
-  --gk-font-size-chip-sub: 12px;
+  --gk-font-weight-match: 600;
+  --gk-letter-spacing-chip: -0.014em;
+  --gk-font-size-chip-sub: 11.5px;
   --gk-font-weight-chip-sub: 400;
-  --gk-line-height-chip: 1.25;
+  --gk-line-height-chip: 1.28;
 
-  /* §3.1 Dark theme (default — smoked obsidian architectural glass, serene monochrome luxury) */
-  --gk-text-primary: rgba(250, 250, 252, 0.96);
-  --gk-text-placeholder: rgba(212, 214, 222, 0.72);
-  --gk-text-ghost: rgba(204, 206, 214, 0.36);
-  --gk-text-chip-title: rgba(250, 250, 252, 0.95);
-  --gk-text-unmatched: rgba(212, 214, 222, 0.76);
-  --gk-text-chip-sub: rgba(196, 200, 210, 0.86);
-  --gk-text-muted: rgba(186, 190, 202, 0.84);
+  /* §3.1 Dark theme (default — architectural smoked obsidian glass, disciplined monochrome) */
+  --gk-text-primary: rgba(251, 251, 253, 0.96);
+  --gk-text-placeholder: rgba(212, 216, 226, 0.66);
+  --gk-text-ghost: rgba(206, 210, 222, 0.34);
+  --gk-text-chip-title: rgba(251, 251, 253, 0.95);
+  --gk-text-unmatched: rgba(224, 228, 238, 0.76);
+  --gk-text-chip-sub: rgba(208, 212, 224, 0.74);
+  --gk-text-muted: rgba(210, 214, 226, 0.74);
   --gk-match-color: #ffffff;
   --gk-match-bg: transparent;
   --gk-match-glow: none;
   --gk-text-shadow: none;
-  --gk-icon-color: rgba(212, 214, 222, 0.72);
-  --gk-icon-color-active: rgba(250, 250, 252, 0.96);
+  --gk-icon-color: rgba(212, 216, 226, 0.64);
+  --gk-icon-color-active: rgba(251, 251, 253, 0.96);
   --gk-icon-drop-shadow: none;
 
-  /* Deep neutral smoked obsidian frost — subtle ambient luminance without blue wash or glare */
-  --gk-tint: rgba(15, 15, 18, 0.72);
-  --gk-flyout-tint: rgba(13, 13, 16, 0.78);
-  --gk-backdrop: blur(40px) saturate(132%);
-  --gk-flyout-backdrop: blur(40px) saturate(130%);
-  --gk-snapshot-boost: saturate(130%) brightness(0.88);
+  /* Luminous smoked obsidian frosted glass — lets desktop ambience bloom gently without glare */
+  --gk-tint: linear-gradient(180deg, rgba(24, 26, 34, 0.58) 0%, rgba(12, 14, 20, 0.66) 100%);
+  --gk-flyout-tint: linear-gradient(180deg, rgba(20, 22, 29, 0.64) 0%, rgba(11, 13, 19, 0.72) 100%);
+  --gk-backdrop: blur(44px) saturate(162%);
+  --gk-flyout-backdrop: blur(44px) saturate(158%);
+  --gk-snapshot-boost: saturate(162%) brightness(0.84);
 
-  /* Whisper-thin precision milled 1px edge — zero corner glare, zero glossy reflection */
-  --gk-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.055) 100%);
-  --gk-rim-focus: linear-gradient(
+  /* CNC-milled precision 1px edge + luminous top inner lip — zero diagonal reflection streak */
+  --gk-rim: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.085) 100%
+    rgba(255, 255, 255, 0.065) 55%,
+    rgba(255, 255, 255, 0.095) 100%
   );
-  --gk-rim-solid: rgba(255, 255, 255, 0.11);
-  --gk-inner-highlight: none;
+  --gk-rim-focus: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.27) 0%,
+    rgba(255, 255, 255, 0.09) 55%,
+    rgba(255, 255, 255, 0.13) 100%
+  );
+  --gk-rim-solid: rgba(255, 255, 255, 0.13);
+  --gk-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.115);
   --gk-sheen: none;
   --gk-noise-opacity: 0;
   --gk-shadow:
-    0 32px 80px -16px rgba(0, 0, 0, 0.72), 0 12px 28px -8px rgba(0, 0, 0, 0.44),
+    0 36px 88px -18px rgba(0, 0, 0, 0.76), 0 12px 28px -8px rgba(0, 0, 0, 0.46),
     0 0 0 1px rgba(0, 0, 0, 0.5);
   --gk-flyout-shadow:
-    0 28px 68px -14px rgba(0, 0, 0, 0.66), 0 10px 24px -6px rgba(0, 0, 0, 0.38),
+    0 32px 76px -16px rgba(0, 0, 0, 0.7), 0 10px 24px -6px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(0, 0, 0, 0.46);
-  --gk-solid-bg: #141417;
+  --gk-solid-bg: #131317;
 
-  /* Sculptural monochrome inner surfaces (Cosmos × Linear × Raycast) */
-  --gk-surface-chip: rgba(255, 255, 255, 0.065);
-  --gk-surface-chip-hover: rgba(255, 255, 255, 0.105);
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.145);
-  --gk-chip-border: rgba(255, 255, 255, 0.085);
-  --gk-counter-bg: rgba(0, 0, 0, 0.3);
-  --gk-pill-inverted-bg: rgba(255, 255, 255, 0.13);
-  --gk-pill-inverted-fg: rgba(250, 250, 252, 0.96);
+  /* De-boxed sculptural glass surfaces (Linear × Cosmos × iOS Frost) */
+  --gk-surface-chip: rgba(255, 255, 255, 0.085);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.125);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.165);
+  --gk-chip-border: transparent;
+  --gk-chip-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --gk-counter-bg: transparent;
+  --gk-counter-hover-bg: rgba(255, 255, 255, 0.09);
+  --gk-pill-inverted-bg: rgba(255, 255, 255, 0.14);
+  --gk-pill-inverted-fg: rgba(252, 252, 254, 0.96);
   --gk-pill-inverted-border: rgba(255, 255, 255, 0.12);
   --gk-surface-flyout: transparent;
   --gk-surface-row-hover: rgba(255, 255, 255, 0.045);
-  --gk-surface-row-selected: rgba(255, 255, 255, 0.085);
-  --gk-row-selected-border: rgba(255, 255, 255, 0.065);
-  --gk-row-selected-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.065);
-  --gk-surface-footer: rgba(0, 0, 0, 0.16);
-  --gk-divider: rgba(255, 255, 255, 0.065);
-  --gk-kbd-bg: rgba(255, 255, 255, 0.065);
-  --gk-kbd-border: rgba(255, 255, 255, 0.09);
-  --gk-kbd-shadow: none;
+  --gk-surface-row-selected: rgba(255, 255, 255, 0.1);
+  --gk-row-selected-border: transparent;
+  --gk-row-selected-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --gk-surface-footer: rgba(0, 0, 0, 0.18);
+  --gk-divider: rgba(255, 255, 255, 0.075);
+  --gk-kbd-bg: rgba(255, 255, 255, 0.085);
+  --gk-kbd-border: transparent;
+  --gk-kbd-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --gk-trigger-pill-bg: rgba(255, 255, 255, 0.1);
+  --gk-trigger-pill-border: transparent;
+  --gk-trigger-pill-fg: rgba(252, 252, 254, 0.94);
   --gk-selection-bg: rgba(255, 255, 255, 0.18);
   --gk-scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --gk-scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
 
   /* Borderless sculptural icon medallions (real app icons float cleanly without a box) */
-  --gk-tile-mono-bg: rgba(255, 255, 255, 0.07);
-  --gk-tile-mono-bg-selected: rgba(255, 255, 255, 0.12);
-  --gk-tile-mono-fg: rgba(250, 250, 252, 0.92);
+  --gk-tile-mono-bg: rgba(255, 255, 255, 0.08);
+  --gk-tile-mono-bg-selected: rgba(255, 255, 255, 0.135);
+  --gk-tile-mono-fg: rgba(251, 251, 253, 0.92);
   --gk-tile-mono-border: transparent;
-  --gk-tile-top-highlight: none;
+  --gk-tile-top-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
-  /* Borderless circular avatar fallback */
-  --gk-avatar-fallback-bg: rgba(255, 255, 255, 0.11);
-  --gk-avatar-fallback-text: rgba(250, 250, 252, 0.94);
+  /* Borderless circular avatar fallback (quiet radial slate depth, zero border/ring) */
+  --gk-avatar-fallback-bg: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.07) 100%
+  );
+  --gk-avatar-fallback-text: rgba(251, 251, 253, 0.95);
 
-  /* Settings window palette (deep pure obsidian — monochrome luxury) */
-  --gk-settings-bg: #0c0c0f;
-  --gk-settings-sidebar-bg: #111115;
-  --gk-settings-card-bg: #16161b;
+  /* Settings window palette (studio obsidian with calm ambient top wash) */
+  --gk-settings-bg: #0b0b0f;
+  --gk-settings-canvas-bg: radial-gradient(
+    ellipse 80% 42% at 50% 0%,
+    rgba(255, 255, 255, 0.032) 0%,
+    transparent 70%
+  );
+  --gk-settings-sidebar-bg: #0f1014;
+  --gk-settings-card-bg: rgba(24, 25, 31, 0.86);
+  --gk-settings-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.055);
   --gk-settings-border: rgba(255, 255, 255, 0.075);
   --gk-settings-hover-bg: rgba(255, 255, 255, 0.045);
   --gk-settings-active-bg: rgba(255, 255, 255, 0.085);
-  --gk-settings-seg-bg: rgba(255, 255, 255, 0.04);
-  --gk-settings-seg-active-bg: rgba(255, 255, 255, 0.13);
-  --gk-settings-input-bg: #0c0c0f;
-  --gk-settings-button-bg: rgba(255, 255, 255, 0.065);
-  --gk-settings-button-hover: rgba(255, 255, 255, 0.11);
-  --gk-settings-toggle-on-bg: #f4f4f5;
-  --gk-settings-toggle-thumb-bg: rgba(244, 244, 245, 0.85);
-  --gk-settings-toggle-thumb-on-bg: #0c0c0f;
+  --gk-settings-seg-bg: rgba(255, 255, 255, 0.045);
+  --gk-settings-seg-active-bg: rgba(255, 255, 255, 0.14);
+  --gk-settings-seg-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --gk-settings-input-bg: #0b0b0f;
+  --gk-settings-button-bg: rgba(255, 255, 255, 0.07);
+  --gk-settings-button-hover: rgba(255, 255, 255, 0.12);
+  --gk-settings-record-bg: rgba(96, 205, 255, 0.14);
+  --gk-settings-record-border: rgba(96, 205, 255, 0.45);
+  --gk-settings-toggle-on-bg: #f4f4f6;
+  --gk-settings-toggle-thumb-bg: rgba(244, 244, 246, 0.86);
+  --gk-settings-toggle-thumb-on-bg: #0b0b0f;
+  --gk-preview-stage-dark: radial-gradient(
+    circle at 24% 18%,
+    rgba(64, 72, 92, 0.42) 0%,
+    rgba(16, 17, 23, 0.96) 72%
+  );
+  --gk-preview-stage-light: radial-gradient(
+    circle at 24% 18%,
+    rgba(222, 229, 242, 0.9) 0%,
+    rgba(241, 243, 248, 0.98) 72%
+  );
+  --gk-preview-bar-dark: linear-gradient(
+    180deg,
+    rgba(26, 27, 34, 0.88) 0%,
+    rgba(14, 15, 19, 0.92) 100%
+  );
+  --gk-preview-bar-light: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(246, 247, 251, 0.88) 100%
+  );
+  --gk-preview-border-dark: rgba(255, 255, 255, 0.13);
+  --gk-preview-border-light: rgba(15, 23, 42, 0.1);
+  --gk-preview-fg-dark: rgba(250, 250, 252, 0.92);
+  --gk-preview-muted-dark: rgba(206, 210, 222, 0.56);
+  --gk-preview-fg-light: rgba(18, 19, 24, 0.92);
+  --gk-preview-muted-light: rgba(54, 58, 70, 0.62);
+  --gk-preview-row-dark: rgba(255, 255, 255, 0.09);
+  --gk-preview-row-light: rgba(255, 255, 255, 0.88);
+  --gk-preview-chip-dark: rgba(255, 255, 255, 0.1);
+  --gk-preview-chip-light: rgba(15, 23, 42, 0.07);
+  --gk-preview-shadow-dark: 0 14px 32px -10px rgba(0, 0, 0, 0.68);
+  --gk-preview-shadow-light: 0 12px 28px -10px rgba(15, 23, 42, 0.16);
 
   --gk-accent: #60cdff;
   --gk-accent-secondary: #94a3b8;
@@ -226,14 +299,16 @@
   --gk-focus-ring-offset: 2px;
   --gk-focus-ring: 0 0 0 var(--gk-focus-ring-width) var(--gk-accent);
 
-  /* §6 Crisp spring choreography */
-  --gk-ease-spring: cubic-bezier(0.22, 1.06, 0.36, 1);
+  /* §6 Crisp exponential deceleration choreography (zero overshoot, locked 120-240fps) */
+  --gk-ease-spring: cubic-bezier(0.19, 1, 0.22, 1);
+  --gk-ease-magnetic: cubic-bezier(0.19, 1, 0.22, 1);
   --gk-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --gk-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --gk-duration-show: 130ms;
   --gk-duration-hide: 70ms;
   --gk-duration-chip: 115ms;
   --gk-duration-flyout: 135ms;
+  --gk-duration-slide: 130ms;
   --gk-duration-detached: 160ms;
   --gk-duration-hover: 95ms;
   --gk-caret-period: 530ms;
@@ -249,85 +324,111 @@
 
 /* §3.2 Light theme (warm frosted alabaster / porcelain ceramic glass — zero glare) */
 [data-theme='light'] {
-  --gk-text-primary: rgba(18, 18, 22, 0.95);
-  --gk-text-placeholder: rgba(39, 39, 46, 0.78);
-  --gk-text-ghost: rgba(63, 63, 74, 0.36);
-  --gk-text-chip-title: rgba(18, 18, 22, 0.95);
-  --gk-text-unmatched: rgba(39, 39, 46, 0.76);
-  --gk-text-chip-sub: rgba(58, 60, 70, 0.9);
-  --gk-text-muted: rgba(63, 66, 78, 0.86);
+  --gk-text-primary: rgba(16, 17, 22, 0.95);
+  --gk-text-placeholder: rgba(42, 44, 54, 0.72);
+  --gk-text-ghost: rgba(63, 66, 78, 0.34);
+  --gk-text-chip-title: rgba(16, 17, 22, 0.95);
+  --gk-text-unmatched: rgba(34, 36, 44, 0.7);
+  --gk-text-chip-sub: rgba(40, 44, 54, 0.76);
+  --gk-text-muted: rgba(40, 44, 54, 0.76);
   --gk-match-color: #09090b;
   --gk-match-bg: transparent;
   --gk-match-glow: none;
   --gk-text-shadow: none;
-  --gk-icon-color: rgba(39, 39, 46, 0.72);
-  --gk-icon-color-active: rgba(18, 18, 22, 0.95);
+  --gk-icon-color: rgba(42, 44, 54, 0.64);
+  --gk-icon-color-active: rgba(16, 17, 22, 0.95);
   --gk-icon-drop-shadow: none;
 
-  --gk-tint: rgba(252, 252, 253, 0.74);
-  --gk-flyout-tint: rgba(250, 250, 252, 0.8);
-  --gk-backdrop: blur(40px) saturate(135%);
-  --gk-flyout-backdrop: blur(40px) saturate(132%);
-  --gk-snapshot-boost: saturate(132%) brightness(1.03);
+  --gk-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.74) 0%, rgba(244, 246, 252, 0.66) 100%);
+  --gk-flyout-tint: linear-gradient(
+    180deg,
+    rgba(254, 254, 255, 0.78) 0%,
+    rgba(244, 246, 252, 0.72) 100%
+  );
+  --gk-backdrop: blur(44px) saturate(160%);
+  --gk-flyout-backdrop: blur(44px) saturate(155%);
+  --gk-snapshot-boost: saturate(155%) brightness(1.06);
 
-  --gk-rim: linear-gradient(180deg, rgba(15, 23, 42, 0.065) 0%, rgba(15, 23, 42, 0.11) 100%);
-  --gk-rim-focus: linear-gradient(180deg, rgba(15, 23, 42, 0.11) 0%, rgba(15, 23, 42, 0.18) 100%);
+  --gk-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(15, 23, 42, 0.11) 100%);
+  --gk-rim-focus: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(15, 23, 42, 0.18) 100%
+  );
   --gk-rim-solid: rgba(15, 23, 42, 0.1);
-  --gk-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --gk-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
   --gk-sheen: none;
   --gk-noise-opacity: 0;
   --gk-shadow:
-    0 24px 60px -14px rgba(15, 23, 42, 0.16), 0 8px 20px -4px rgba(15, 23, 42, 0.08),
-    0 0 0 1px rgba(15, 23, 42, 0.055);
+    0 26px 68px -16px rgba(15, 23, 42, 0.16), 0 8px 22px -4px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
   --gk-flyout-shadow:
-    0 20px 50px -12px rgba(15, 23, 42, 0.14), 0 6px 18px -4px rgba(15, 23, 42, 0.07),
-    0 0 0 1px rgba(15, 23, 42, 0.055);
-  --gk-solid-bg: #f7f7f9;
+    0 22px 56px -14px rgba(15, 23, 42, 0.14), 0 6px 18px -4px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+  --gk-solid-bg: #f6f7fa;
 
-  --gk-surface-chip: rgba(255, 255, 255, 0.58);
-  --gk-surface-chip-hover: rgba(255, 255, 255, 0.78);
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.9);
-  --gk-chip-border: rgba(15, 23, 42, 0.075);
-  --gk-counter-bg: rgba(15, 23, 42, 0.07);
-  --gk-pill-inverted-bg: #18181b;
-  --gk-pill-inverted-fg: #fafafa;
-  --gk-pill-inverted-border: transparent;
+  --gk-surface-chip: rgba(255, 255, 255, 0.66);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.84);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.94);
+  --gk-chip-border: transparent;
+  --gk-chip-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --gk-counter-bg: transparent;
+  --gk-counter-hover-bg: rgba(15, 23, 42, 0.065);
+  --gk-pill-inverted-bg: rgba(255, 255, 255, 0.94);
+  --gk-pill-inverted-fg: rgba(18, 19, 24, 0.94);
+  --gk-pill-inverted-border: rgba(15, 23, 42, 0.09);
   --gk-surface-flyout: transparent;
   --gk-surface-row-hover: rgba(255, 255, 255, 0.45);
   --gk-surface-row-selected: rgba(255, 255, 255, 0.82);
-  --gk-row-selected-border: rgba(15, 23, 42, 0.055);
+  --gk-row-selected-border: transparent;
   --gk-row-selected-shadow:
-    0 2px 8px -2px rgba(15, 23, 42, 0.07), inset 0 0 0 1px rgba(15, 23, 42, 0.055);
-  --gk-surface-footer: rgba(15, 23, 42, 0.025);
+    0 3px 12px -4px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --gk-surface-footer: rgba(15, 23, 42, 0.032);
   --gk-divider: rgba(15, 23, 42, 0.07);
-  --gk-kbd-bg: rgba(255, 255, 255, 0.78);
-  --gk-kbd-border: rgba(15, 23, 42, 0.1);
-  --gk-kbd-shadow: 0 1px 1px rgba(15, 23, 42, 0.04);
+  --gk-kbd-bg: rgba(255, 255, 255, 0.82);
+  --gk-kbd-border: transparent;
+  --gk-kbd-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --gk-trigger-pill-bg: rgba(15, 23, 42, 0.075);
+  --gk-trigger-pill-border: transparent;
+  --gk-trigger-pill-fg: rgba(18, 19, 24, 0.9);
   --gk-selection-bg: rgba(15, 23, 42, 0.13);
   --gk-scrollbar-thumb: rgba(15, 23, 42, 0.16);
   --gk-scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
 
-  --gk-tile-mono-bg: rgba(15, 23, 42, 0.045);
-  --gk-tile-mono-bg-selected: #ffffff;
-  --gk-tile-mono-fg: rgba(18, 18, 22, 0.9);
+  --gk-tile-mono-bg: rgba(15, 23, 42, 0.055);
+  --gk-tile-mono-bg-selected: rgba(15, 23, 42, 0.07);
+  --gk-tile-mono-fg: rgba(18, 19, 24, 0.92);
   --gk-tile-mono-border: transparent;
   --gk-tile-top-highlight: none;
 
-  --gk-avatar-fallback-bg: rgba(15, 23, 42, 0.075);
-  --gk-avatar-fallback-text: rgba(18, 18, 22, 0.9);
+  --gk-avatar-fallback-bg: radial-gradient(
+    circle at 32% 28%,
+    rgba(15, 23, 42, 0.12) 0%,
+    rgba(15, 23, 42, 0.055) 100%
+  );
+  --gk-avatar-fallback-text: rgba(18, 19, 24, 0.9);
 
-  /* Settings window palette (warm porcelain — monochrome luxury) */
-  --gk-settings-bg: #f7f7f9;
-  --gk-settings-sidebar-bg: #f0f1f4;
-  --gk-settings-card-bg: #ffffff;
+  /* Settings window palette (warm alabaster studio) */
+  --gk-settings-bg: #f5f6fa;
+  --gk-settings-canvas-bg: radial-gradient(
+    ellipse 80% 42% at 50% 0%,
+    rgba(255, 255, 255, 0.9) 0%,
+    transparent 70%
+  );
+  --gk-settings-sidebar-bg: #eef0f5;
+  --gk-settings-card-bg: rgba(255, 255, 255, 0.92);
+  --gk-settings-card-highlight: 0 1px 3px rgba(15, 23, 42, 0.05);
   --gk-settings-border: rgba(15, 23, 42, 0.08);
   --gk-settings-hover-bg: rgba(15, 23, 42, 0.04);
   --gk-settings-active-bg: rgba(15, 23, 42, 0.07);
   --gk-settings-seg-bg: rgba(15, 23, 42, 0.045);
   --gk-settings-seg-active-bg: #ffffff;
+  --gk-settings-seg-active-shadow: 0 1px 3px rgba(15, 23, 42, 0.09);
   --gk-settings-input-bg: #ffffff;
   --gk-settings-button-bg: rgba(15, 23, 42, 0.045);
   --gk-settings-button-hover: rgba(15, 23, 42, 0.085);
+  --gk-settings-record-bg: rgba(0, 95, 184, 0.09);
+  --gk-settings-record-border: rgba(0, 95, 184, 0.35);
   --gk-settings-toggle-on-bg: #18181b;
   --gk-settings-toggle-thumb-bg: #ffffff;
   --gk-settings-toggle-thumb-on-bg: #ffffff;
@@ -405,7 +506,9 @@
   --gk-surface-chip: Canvas;
   --gk-surface-chip-hover: Highlight;
   --gk-chip-border: CanvasText;
+  --gk-chip-shadow: inset 0 0 0 1px CanvasText;
   --gk-counter-bg: Canvas;
+  --gk-counter-hover-bg: Highlight;
   --gk-pill-inverted-bg: Highlight;
   --gk-pill-inverted-fg: HighlightText;
   --gk-pill-inverted-border: CanvasText;
@@ -458,7 +561,9 @@
     --gk-surface-chip: Canvas;
     --gk-surface-chip-hover: Highlight;
     --gk-chip-border: CanvasText;
+    --gk-chip-shadow: inset 0 0 0 1px CanvasText;
     --gk-counter-bg: Canvas;
+    --gk-counter-hover-bg: Highlight;
     --gk-pill-inverted-bg: Highlight;
     --gk-pill-inverted-fg: HighlightText;
     --gk-pill-inverted-border: CanvasText;
@@ -487,6 +592,7 @@
     --gk-duration-hide: 0ms;
     --gk-duration-chip: 0ms;
     --gk-duration-flyout: 0ms;
+    --gk-duration-slide: 0ms;
     --gk-duration-detached: 0ms;
     --gk-duration-hover: 0ms;
     --gk-enter-blur: 0px;
@@ -498,6 +604,7 @@
   --gk-duration-hide: 0ms;
   --gk-duration-chip: 0ms;
   --gk-duration-flyout: 0ms;
+  --gk-duration-slide: 0ms;
   --gk-duration-detached: 0ms;
   --gk-duration-hover: 0ms;
   --gk-enter-blur: 0px;

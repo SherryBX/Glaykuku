@@ -134,6 +134,7 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--gk-settings-content-pad);
+  background-image: var(--gk-settings-canvas-bg);
   box-sizing: border-box;
 }
 
@@ -172,8 +173,128 @@
   flex-direction: column;
   background: var(--gk-settings-card-bg);
   border: 1px solid var(--gk-settings-border);
+  box-shadow: var(--gk-settings-card-highlight);
   border-radius: var(--gk-flyout-radius);
   overflow: hidden;
+}
+
+.previewStage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gk-preview-gap);
+  padding: var(--gk-preview-stage-pad);
+  border-radius: var(--gk-flyout-radius);
+  border: 1px solid var(--gk-settings-border);
+  box-sizing: border-box;
+  transition: background var(--gk-duration-flyout) var(--gk-ease-out);
+}
+
+.previewStageDark {
+  background: var(--gk-preview-stage-dark);
+  color: var(--gk-preview-fg-dark);
+  --gk-preview-bar-bg: var(--gk-preview-bar-dark);
+  --gk-preview-border: var(--gk-preview-border-dark);
+  --gk-preview-fg: var(--gk-preview-fg-dark);
+  --gk-preview-muted: var(--gk-preview-muted-dark);
+  --gk-preview-row: var(--gk-preview-row-dark);
+  --gk-preview-chip: var(--gk-preview-chip-dark);
+  --gk-preview-shadow: var(--gk-preview-shadow-dark);
+}
+
+.previewStageLight {
+  background: var(--gk-preview-stage-light);
+  color: var(--gk-preview-fg-light);
+  --gk-preview-bar-bg: var(--gk-preview-bar-light);
+  --gk-preview-border: var(--gk-preview-border-light);
+  --gk-preview-fg: var(--gk-preview-fg-light);
+  --gk-preview-muted: var(--gk-preview-muted-light);
+  --gk-preview-row: var(--gk-preview-row-light);
+  --gk-preview-chip: var(--gk-preview-chip-light);
+  --gk-preview-shadow: var(--gk-preview-shadow-light);
+}
+
+.previewBar {
+  display: flex;
+  align-items: center;
+  gap: var(--gk-settings-gap-sm);
+  height: var(--gk-preview-bar-h);
+  padding: var(--gk-preview-bar-pad);
+  border-radius: var(--gk-flyout-radius);
+  background: var(--gk-preview-bar-bg);
+  border: 1px solid var(--gk-preview-border);
+  box-shadow: var(--gk-preview-shadow);
+  box-sizing: border-box;
+}
+
+.previewIcon {
+  width: var(--gk-preview-icon);
+  height: var(--gk-preview-icon);
+  color: var(--gk-preview-muted);
+  flex-shrink: 0;
+}
+
+.previewQuery {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--gk-font-text);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-preview-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.previewChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gk-preview-gap);
+  padding: var(--gk-shortcut-pad-y) var(--gk-shortcut-pad-x);
+  border-radius: var(--gk-trigger-pill-radius);
+  background: var(--gk-preview-chip);
+  color: var(--gk-preview-fg);
+  font-size: var(--gk-font-size-shortcut);
+  font-weight: var(--gk-font-weight-chip-title);
+  flex-shrink: 0;
+}
+
+.previewAvatar {
+  width: var(--gk-preview-avatar);
+  height: var(--gk-preview-avatar);
+  border-radius: var(--gk-avatar-radius);
+  background: var(--gk-preview-chip);
+  flex-shrink: 0;
+}
+
+.previewPanel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gk-meta-gap);
+  padding: var(--gk-preview-panel-pad);
+  border-radius: var(--gk-flyout-radius);
+  background: var(--gk-preview-bar-bg);
+  border: 1px solid var(--gk-preview-border);
+  box-shadow: var(--gk-preview-shadow);
+  box-sizing: border-box;
+}
+
+.previewRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--gk-preview-row-h);
+  padding: 0 var(--gk-settings-gap-sm);
+  border-radius: var(--gk-flyout-item-radius);
+  font-size: var(--gk-font-size-chip-sub);
+  color: var(--gk-preview-fg);
+}
+
+.previewRowActive {
+  background: var(--gk-preview-row);
+}
+
+.previewRowSub {
+  font-size: var(--gk-font-size-shortcut);
+  color: var(--gk-preview-muted);
 }
 
 .row {
@@ -258,7 +379,16 @@
 
 .segOptionActive {
   background: var(--gk-settings-seg-active-bg);
+  box-shadow: var(--gk-settings-seg-active-shadow);
   color: var(--gk-text-primary);
+}
+
+.navButton:focus-visible,
+.segOption:focus-visible,
+.actionButton:focus-visible,
+.toggle:focus-visible {
+  outline: var(--gk-focus-ring-width) solid var(--gk-accent);
+  outline-offset: var(--gk-focus-ring-offset);
 }
 
 .hotkeyControls {
@@ -322,6 +452,12 @@
   cursor: default;
 }
 
+.recordButtonActive {
+  background: var(--gk-settings-record-bg);
+  border-color: var(--gk-settings-record-border);
+  color: var(--gk-text-primary);
+}
+
 .toggle {
   position: relative;
   display: inline-flex;
@@ -351,7 +487,7 @@
   border-radius: var(--gk-scrollbar-radius);
   background: var(--gk-settings-toggle-thumb-bg);
   transform: translate3d(0, 0, 0);
-  transition: transform var(--gk-duration-hover) var(--gk-ease-out);
+  transition: transform var(--gk-duration-slide) var(--gk-ease-out);
 }
 
 .toggleChecked .toggleThumb {
@@ -384,10 +520,19 @@
   border-radius: var(--gk-control-radius);
   background: var(--gk-kbd-bg);
   border: 1px solid var(--gk-kbd-border);
+  box-shadow: var(--gk-kbd-shadow);
   color: var(--gk-text-primary);
   font-family: var(--gk-font-small);
   font-size: var(--gk-font-size-shortcut);
   font-weight: var(--gk-font-weight-chip-title);
+  flex-shrink: 0;
+}
+
+.triggerKeyWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--gk-settings-trigger-key-min);
   flex-shrink: 0;
 }
 

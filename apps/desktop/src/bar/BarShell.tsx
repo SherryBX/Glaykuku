@@ -7,6 +7,7 @@ const DRAG_THRESHOLD_PX = 4;
 
 export interface BarShellProps {
   leftSlot?: ReactNode;
+  triggerLabel?: string | null;
   children: ReactNode;
   chip?: ReactNode;
   rightSlot?: ReactNode;
@@ -51,6 +52,7 @@ export function canStartBarDrag(target: EventTarget | null): 'immediate' | 'thre
 
 export function BarShell({
   leftSlot,
+  triggerLabel,
   children,
   chip,
   rightSlot,
@@ -139,6 +141,11 @@ export function BarShell({
           <span className="gk-material-snapshot" aria-hidden="true" />
           <span className="gk-material-tint" aria-hidden="true" />
           {leftSlot}
+          {triggerLabel ? (
+            <span className={styles.triggerPill} data-testid="gk-trigger-pill" aria-hidden="true">
+              {triggerLabel}
+            </span>
+          ) : null}
           <div className={styles.inputSlot}>{children}</div>
           {chip ? (
             <div className={styles.chipSlot} data-slot="chip" data-testid="gk-chip-slot">

@@ -25,7 +25,7 @@
   box-sizing: border-box;
   transform-origin: top right;
   will-change: transform, opacity;
-  animation: gk-flyout-enter var(--gk-duration-flyout) var(--gk-ease-spring) both;
+  animation: gk-flyout-enter var(--gk-duration-flyout) var(--gk-ease-out) both;
 }
 
 .list {
@@ -65,7 +65,7 @@
   box-sizing: border-box;
   transition:
     background var(--gk-duration-hover) var(--gk-ease-out),
-    transform var(--gk-duration-hover) var(--gk-ease-spring);
+    transform var(--gk-duration-hover) var(--gk-ease-out);
 }
 
 .itemButton:active {

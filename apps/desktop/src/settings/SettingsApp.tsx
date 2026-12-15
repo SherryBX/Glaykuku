@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
+import { KeycapGroup } from '../bar/KeycapGroup';
 import { useSystemAppearance, type ThemePreference } from '../design/theme';
 import { useT } from '../i18n';
 import {
@@ -53,12 +54,49 @@ function getInitialSectionFromLocation(): SettingsSection {
   return parseSection(params.get('section'));
 }
 
+function formatRecordedHotkey(event: KeyboardEvent): string | null {
+  const modifiers: string[] = [];
+  if (event.ctrlKey) {
+    modifiers.push('Ctrl');
+  }
+  if (event.altKey) {
+    modifiers.push('Alt');
+  }
+  if (event.shiftKey) {
+    modifiers.push('Shift');
+  }
+  if (event.metaKey) {
+    modifiers.push('Super');
+  }
+  if (modifiers.length === 0) {
+    return null;
+  }
+  const rawKey = event.key;
+  if (
+    rawKey === 'Control' ||
+    rawKey === 'Alt' ||
+    rawKey === 'Shift' ||
+    rawKey === 'Meta' ||
+    rawKey === 'Process'
+  ) {
+    return null;
+  }
+  const normalizedKey =
+    rawKey === ' ' || event.code === 'Space'
+      ? 'Space'
+      : rawKey.length === 1
+        ? rawKey.toUpperCase()
+        : rawKey;
+  return [...modifiers, normalizedKey].join('+');
+}
+
 export function SettingsApp() {
   const t = useT();
   const setLocale = useBarStore((state) => state.setLocale);
   const [section, setSection] = useState<SettingsSection>(getInitialSectionFromLocation);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [customHotkey, setCustomHotkey] = useState<string>(DEFAULT_SETTINGS.hotkey);
+  const [recordingHotkey, setRecordingHotkey] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(
     null,
   );
@@ -183,6 +221,30 @@ export function SettingsApp() {
     void commitPatch({ hotkey: trimmed });
   };
 
+  useEffect(() => {
+    if (!recordingHotkey) {
+      return undefined;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === 'Escape') {
+        setRecordingHotkey(false);
+        return;
+      }
+      const combo = formatRecordedHotkey(event);
+      if (combo) {
+        setRecordingHotkey(false);
+        setCustomHotkey(combo);
+        void commitPatch({ hotkey: combo });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [commitPatch, recordingHotkey]);
+
   const handleRefreshIndex = async () => {
     setRefreshingIndex(true);
     setStatusMessage(null);
@@ -229,12 +291,17 @@ export function SettingsApp() {
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.5"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
+              <circle cx="12" cy="12" r="7.5" opacity="0.42" />
+              <path
+                d="M12 6.2 15.8 12 12 17.8 8.2 12Z"
+                fill="currentColor"
+                stroke="none"
+                opacity="0.92"
+              />
             </svg>
           </span>
           <div className={styles.brandMeta}>
@@ -353,6 +420,21 @@ export function SettingsApp() {
                       );
                     })}
                   </div>
+                  <button
+                    type="button"
+                    className={`${styles.actionButton ?? ''} ${
+                      recordingHotkey ? (styles.recordButtonActive ?? '') : ''
+                    }`.trim()}
+                    data-testid="gk-settings-hotkey-record"
+                    onClick={() => {
+                      setRecordingHotkey((prev) => !prev);
+                      setStatusMessage(null);
+                    }}
+                  >
+                    {recordingHotkey
+                      ? `${t('settings.hotkey.recording')} (${t('settings.hotkey.recordCancel')})`
+                      : t('settings.hotkey.record')}
+                  </button>
                 </div>
                 <form className={styles.customHotkeyForm} onSubmit={handleCustomHotkeySubmit}>
                   <input
@@ -459,6 +541,71 @@ export function SettingsApp() {
               <h1 className={styles.heading}>{t('settings.appearance.heading')}</h1>
               <p className={styles.lead}>{t('settings.appearance.desc')}</p>
             </header>
+
+            {(() => {
+              const effectiveDark =
+                settings.theme === 'dark' ||
+                (settings.theme === 'system' &&
+                  (typeof document === 'undefined' ||
+                    document.documentElement.dataset['theme'] !== 'light'));
+              return (
+                <div
+                  className={`${styles.previewStage ?? ''} ${
+                    effectiveDark
+                      ? (styles.previewStageDark ?? '')
+                      : (styles.previewStageLight ?? '')
+                  }`.trim()}
+                  data-testid="gk-settings-preview"
+                  aria-label={t('settings.appearance.previewLabel')}
+                >
+                  <div className={styles.previewBar}>
+                    <svg
+                      className={styles.previewIcon}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
+                    <span className={styles.previewQuery}>
+                      {settings.displayMode === 'inline'
+                        ? 'code'
+                        : t('settings.appearance.previewSampleApp')}
+                    </span>
+                    {settings.displayMode === 'inline' ? (
+                      <span className={styles.previewChip}>
+                        <span>{t('settings.appearance.previewSampleApp')}</span>
+                        <span aria-hidden="true">↵</span>
+                      </span>
+                    ) : null}
+                    <span className={styles.previewAvatar} aria-hidden="true" />
+                  </div>
+                  {settings.displayMode === 'panel' ? (
+                    <div className={styles.previewPanel} aria-hidden="true">
+                      <div
+                        className={`${styles.previewRow ?? ''} ${styles.previewRowActive ?? ''}`.trim()}
+                      >
+                        <span>{t('settings.appearance.previewSampleApp')}</span>
+                        <span className={styles.previewRowSub}>
+                          {t('settings.appearance.previewSampleSub')} · ↵
+                        </span>
+                      </div>
+                      <div className={styles.previewRow}>
+                        <span>{t('settings.appearance.previewSampleAlt')}</span>
+                        <span className={styles.previewRowSub}>
+                          {t('settings.appearance.previewSampleSub')}
+                        </span>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })()}
 
             <div className={styles.card}>
               <div className={styles.row}>
@@ -656,11 +803,15 @@ export function SettingsApp() {
                     <span className={styles.triggerDesc}>{t('settings.triggers.files')}</span>
                   </div>
                   <div className={styles.triggerRow}>
-                    <span className={styles.triggerKey}>Ctrl+K</span>
+                    <span className={styles.triggerKeyWrap}>
+                      <KeycapGroup shortcut="Ctrl+K" />
+                    </span>
                     <span className={styles.triggerDesc}>{t('settings.triggers.actions')}</span>
                   </div>
                   <div className={styles.triggerRow}>
-                    <span className={styles.triggerKey}>Ctrl+,</span>
+                    <span className={styles.triggerKeyWrap}>
+                      <KeycapGroup shortcut="Ctrl+," />
+                    </span>
                     <span className={styles.triggerDesc}>{t('settings.triggers.settings')}</span>
                   </div>
                 </div>

@@ -52,6 +52,27 @@
   height: 100%;
 }
 
+.triggerPill {
+  position: relative;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  height: var(--gk-trigger-pill-height);
+  padding: 0 var(--gk-trigger-pill-pad-x);
+  border-radius: var(--gk-trigger-pill-radius);
+  background: var(--gk-trigger-pill-bg);
+  border: 1px solid var(--gk-trigger-pill-border);
+  color: var(--gk-trigger-pill-fg);
+  font-family: var(--gk-font-small);
+  font-size: var(--gk-font-size-shortcut);
+  font-weight: var(--gk-font-weight-chip-title);
+  letter-spacing: var(--gk-letter-spacing-chip);
+  flex-shrink: 0;
+  line-height: 1;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
 .chipSlot {
   position: relative;
   z-index: 5;

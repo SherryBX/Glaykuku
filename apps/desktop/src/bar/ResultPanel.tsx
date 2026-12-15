@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react';
 import { useT } from '../i18n';
 import type { SearchResultItem } from '../ipc/client';
 import { HighlightedText } from './HighlightedText';
+import { KeycapGroup } from './KeycapGroup';
 import { ResultIcon } from './ResultIcon';
 import styles from './ResultPanel.module.css';
 
@@ -15,8 +17,8 @@ export interface ResultPanelProps {
 
 /**
  * Optional Panel Mode result list (ADR-0003).
- * Caps visible rows strictly at 8 (`PANEL_MAX_ROWS`) and slides the window smoothly if the user
- * navigates beyond the 8th candidate so all returned matches stay reachable via keyboard.
+ * Caps visible rows strictly at 8 (`PANEL_MAX_ROWS`), slides a GPU-composited magnetic highlight
+ * pill behind the active row, and windows smoothly when navigating beyond the 8th candidate.
  */
 export function ResultPanel({
   results,
@@ -33,6 +35,8 @@ export function ResultPanel({
   const maxStart = Math.max(0, results.length - PANEL_MAX_ROWS);
   const windowStart = Math.max(0, Math.min(selectedIndex - PANEL_MAX_ROWS + 1, maxStart));
   const visibleRows = results.slice(windowStart, windowStart + PANEL_MAX_ROWS);
+  const activeOffset = Math.max(0, Math.min(selectedIndex - windowStart, visibleRows.length - 1));
+  const activeStyle = { '--gk-active-row-index': String(activeOffset) } as CSSProperties;
 
   return (
     <div className={`${styles.panel ?? ''} gk-flyout-glass`.trim()} data-testid="gk-result-panel">
@@ -44,6 +48,7 @@ export function ResultPanel({
         role="listbox"
         aria-label={t('bar.resultsListLabel')}
       >
+        <li className={styles.activeBackdrop} style={activeStyle} aria-hidden="true" />
         {visibleRows.map((item, offset) => {
           const idx = windowStart + offset;
           const isSelected = idx === selectedIndex;
@@ -75,8 +80,10 @@ export function ResultPanel({
                 {item.subtitle ? <span className={styles.subtitle}>{item.subtitle}</span> : null}
               </div>
               <span className={styles.rowHint} aria-hidden="true">
-                {primaryLabel ? <span>{primaryLabel}</span> : null}
-                <span>↵</span>
+                {primaryLabel ? (
+                  <span className={styles.rowActionLabel}>{primaryLabel}</span>
+                ) : null}
+                <KeycapGroup shortcut="Enter" prominent />
               </span>
             </li>
           );
@@ -85,17 +92,17 @@ export function ResultPanel({
       <div className={styles.footer} aria-hidden="true">
         <span className={styles.footerGroup}>
           <span className={styles.footerItem}>
-            <kbd className={styles.kbd}>↑↓</kbd>
+            <KeycapGroup shortcut="↑↓" />
             <span>{t('bar.footerNavigate')}</span>
           </span>
           <span className={styles.footerItem}>
-            <kbd className={styles.kbd}>↵</kbd>
+            <KeycapGroup shortcut="Enter" />
             <span>{t('bar.footerOpen')}</span>
           </span>
         </span>
         <span className={styles.footerGroup}>
           <span className={styles.footerItem}>
-            <kbd className={styles.kbd}>Ctrl+K</kbd>
+            <KeycapGroup shortcut="Ctrl+K" />
             <span>{t('bar.footerActions')}</span>
           </span>
         </span>

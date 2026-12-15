@@ -76,17 +76,19 @@ export function Avatar({ src, src2x, displayName, onOpenMenu }: AvatarProps) {
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.5"
+              strokeWidth="1.4"
               strokeLinecap="round"
               strokeLinejoin="round"
               aria-hidden="true"
             >
-              <circle cx="12" cy="12" r="6.5" opacity="0.45" />
+              <circle cx="12" cy="12" r="7.5" opacity="0.42" />
               <path
-                d="M12 4.5 13.7 10.3 19.5 12 13.7 13.7 12 19.5 10.3 13.7 4.5 12 10.3 10.3Z"
+                d="M12 6.2 15.8 12 12 17.8 8.2 12Z"
                 fill="currentColor"
                 stroke="none"
+                opacity="0.9"
               />
+              <circle cx="12" cy="12" r="1.4" fill="var(--gk-solid-bg)" stroke="none" />
             </svg>
           )}
         </span>
