@@ -150,10 +150,11 @@
   width: var(--gk-return-pill-size);
   height: var(--gk-return-pill-size);
   padding: 0;
-  border: 0;
+  border: 1px solid var(--gk-pill-inverted-border);
   border-radius: var(--gk-return-pill-radius);
   background: var(--gk-pill-inverted-bg);
   color: var(--gk-pill-inverted-fg);
+  box-sizing: border-box;
   font-family: var(--gk-font-small);
   font-size: var(--gk-font-size-shortcut);
   font-weight: var(--gk-font-weight-chip-title);

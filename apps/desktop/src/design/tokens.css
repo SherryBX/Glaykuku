@@ -44,19 +44,19 @@
   --gk-flyout-offset: 8px;
   --gk-flyout-width: 280px;
   --gk-avatar-menu-width: 248px;
-  --gk-flyout-pad: 6px;
+  --gk-flyout-pad: 8px;
   --gk-flyout-item-height: 36px;
   --gk-flyout-item-radius: 7px;
   --gk-flyout-item-gap: 10px;
   --gk-flyout-divider-my: 5px;
   --gk-panel-row-height: 52px;
   --gk-panel-row-radius: 8px;
-  --gk-row-indicator-width: 3px;
-  --gk-row-indicator-height: 20px;
-  --gk-row-indicator-offset: 4px;
-  --gk-panel-pad: 6px;
+  --gk-panel-row-pad-x: 12px;
+  --gk-panel-row-gap: 12px;
+  --gk-meta-gap: 2px;
+  --gk-panel-pad: 8px;
   --gk-panel-max-height: 456px;
-  --gk-panel-footer-height: 36px;
+  --gk-panel-footer-height: 34px;
   --gk-panel-footer-gap: 14px;
   --gk-detached-height: 420px;
   --gk-detached-pad: 16px;
@@ -125,93 +125,97 @@
   --gk-font-weight-chip-sub: 400;
   --gk-line-height-chip: 1.25;
 
-  /* §3.1 Dark theme (default — refined smoked matte frosted glass, zero optical reflections) */
-  --gk-text-primary: rgba(248, 250, 252, 0.97);
-  --gk-text-placeholder: rgba(226, 232, 240, 0.78);
-  --gk-text-ghost: rgba(214, 222, 236, 0.38);
-  --gk-text-chip-title: rgba(248, 250, 252, 0.96);
-  --gk-text-unmatched: rgba(226, 232, 240, 0.82);
-  --gk-text-chip-sub: rgba(214, 222, 236, 0.88);
-  --gk-text-muted: rgba(203, 213, 225, 0.85);
+  /* §3.1 Dark theme (default — smoked obsidian architectural glass, serene monochrome luxury) */
+  --gk-text-primary: rgba(250, 250, 252, 0.96);
+  --gk-text-placeholder: rgba(212, 214, 222, 0.72);
+  --gk-text-ghost: rgba(204, 206, 214, 0.36);
+  --gk-text-chip-title: rgba(250, 250, 252, 0.95);
+  --gk-text-unmatched: rgba(212, 214, 222, 0.76);
+  --gk-text-chip-sub: rgba(196, 200, 210, 0.86);
+  --gk-text-muted: rgba(186, 190, 202, 0.84);
   --gk-match-color: #ffffff;
   --gk-match-bg: transparent;
   --gk-match-glow: none;
   --gk-text-shadow: none;
-  --gk-icon-color: rgba(214, 222, 236, 0.74);
-  --gk-icon-color-active: rgba(248, 250, 252, 0.97);
+  --gk-icon-color: rgba(212, 214, 222, 0.72);
+  --gk-icon-color-active: rgba(250, 250, 252, 0.96);
   --gk-icon-drop-shadow: none;
 
-  /* Airy neutral smoked matte frost: soft desktop color glow without glossy sheen or blue cast */
-  --gk-tint: rgba(20, 22, 28, 0.66);
-  --gk-flyout-tint: rgba(17, 19, 25, 0.74);
-  --gk-backdrop: blur(36px) saturate(148%);
-  --gk-flyout-backdrop: blur(36px) saturate(145%);
-  --gk-snapshot-boost: saturate(142%) brightness(0.92);
+  /* Deep neutral smoked obsidian frost — subtle ambient luminance without blue wash or glare */
+  --gk-tint: rgba(15, 15, 18, 0.72);
+  --gk-flyout-tint: rgba(13, 13, 16, 0.78);
+  --gk-backdrop: blur(40px) saturate(132%);
+  --gk-flyout-backdrop: blur(40px) saturate(130%);
+  --gk-snapshot-boost: saturate(130%) brightness(0.88);
 
-  /* Quiet vertical architectural 1px hairline — natural overhead light, zero corner glare */
-  --gk-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.08) 100%);
+  /* Whisper-thin precision milled 1px edge — zero corner glare, zero glossy reflection */
+  --gk-rim: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.055) 100%);
   --gk-rim-focus: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.11) 100%
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.085) 100%
   );
-  --gk-rim-solid: rgba(255, 255, 255, 0.12);
+  --gk-rim-solid: rgba(255, 255, 255, 0.11);
   --gk-inner-highlight: none;
   --gk-sheen: none;
   --gk-noise-opacity: 0;
   --gk-shadow:
-    0 24px 64px -16px rgba(0, 0, 0, 0.62), 0 8px 24px -6px rgba(0, 0, 0, 0.38),
-    0 0 0 1px rgba(0, 0, 0, 0.38);
+    0 32px 80px -16px rgba(0, 0, 0, 0.72), 0 12px 28px -8px rgba(0, 0, 0, 0.44),
+    0 0 0 1px rgba(0, 0, 0, 0.5);
   --gk-flyout-shadow:
-    0 22px 54px -14px rgba(0, 0, 0, 0.56), 0 8px 20px -6px rgba(0, 0, 0, 0.32),
-    0 0 0 1px rgba(0, 0, 0, 0.34);
-  --gk-solid-bg: #18191e;
+    0 28px 68px -14px rgba(0, 0, 0, 0.66), 0 10px 24px -6px rgba(0, 0, 0, 0.38),
+    0 0 0 1px rgba(0, 0, 0, 0.46);
+  --gk-solid-bg: #141417;
 
-  /* Calm tactile inner surfaces (Linear / Raycast aesthetic) */
-  --gk-surface-chip: rgba(255, 255, 255, 0.075);
-  --gk-surface-chip-hover: rgba(255, 255, 255, 0.12);
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.16);
-  --gk-chip-border: rgba(255, 255, 255, 0.11);
-  --gk-counter-bg: rgba(0, 0, 0, 0.26);
-  --gk-pill-inverted-bg: rgba(248, 250, 252, 0.95);
-  --gk-pill-inverted-fg: #111216;
+  /* Sculptural monochrome inner surfaces (Cosmos × Linear × Raycast) */
+  --gk-surface-chip: rgba(255, 255, 255, 0.065);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.105);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.145);
+  --gk-chip-border: rgba(255, 255, 255, 0.085);
+  --gk-counter-bg: rgba(0, 0, 0, 0.3);
+  --gk-pill-inverted-bg: rgba(255, 255, 255, 0.13);
+  --gk-pill-inverted-fg: rgba(250, 250, 252, 0.96);
+  --gk-pill-inverted-border: rgba(255, 255, 255, 0.12);
   --gk-surface-flyout: transparent;
-  --gk-surface-row-hover: rgba(255, 255, 255, 0.06);
-  --gk-surface-row-selected: rgba(255, 255, 255, 0.1);
-  --gk-row-selected-border: rgba(255, 255, 255, 0.11);
-  --gk-surface-footer: rgba(255, 255, 255, 0.03);
-  --gk-divider: rgba(255, 255, 255, 0.09);
-  --gk-kbd-bg: rgba(255, 255, 255, 0.075);
-  --gk-kbd-border: rgba(255, 255, 255, 0.14);
+  --gk-surface-row-hover: rgba(255, 255, 255, 0.045);
+  --gk-surface-row-selected: rgba(255, 255, 255, 0.085);
+  --gk-row-selected-border: rgba(255, 255, 255, 0.065);
+  --gk-row-selected-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.065);
+  --gk-surface-footer: rgba(0, 0, 0, 0.16);
+  --gk-divider: rgba(255, 255, 255, 0.065);
+  --gk-kbd-bg: rgba(255, 255, 255, 0.065);
+  --gk-kbd-border: rgba(255, 255, 255, 0.09);
   --gk-kbd-shadow: none;
-  --gk-selection-bg: rgba(255, 255, 255, 0.2);
-  --gk-scrollbar-thumb: rgba(255, 255, 255, 0.18);
-  --gk-scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+  --gk-selection-bg: rgba(255, 255, 255, 0.18);
+  --gk-scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --gk-scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
 
-  /* Clean smoked icon medallions */
-  --gk-tile-mono-bg: rgba(255, 255, 255, 0.085);
-  --gk-tile-mono-fg: rgba(248, 250, 252, 0.94);
-  --gk-tile-mono-border: rgba(255, 255, 255, 0.09);
+  /* Borderless sculptural icon medallions (real app icons float cleanly without a box) */
+  --gk-tile-mono-bg: rgba(255, 255, 255, 0.07);
+  --gk-tile-mono-bg-selected: rgba(255, 255, 255, 0.12);
+  --gk-tile-mono-fg: rgba(250, 250, 252, 0.92);
+  --gk-tile-mono-border: transparent;
   --gk-tile-top-highlight: none;
 
   /* Borderless circular avatar fallback */
-  --gk-avatar-fallback-bg: rgba(255, 255, 255, 0.12);
-  --gk-avatar-fallback-text: rgba(248, 250, 252, 0.94);
+  --gk-avatar-fallback-bg: rgba(255, 255, 255, 0.11);
+  --gk-avatar-fallback-text: rgba(250, 250, 252, 0.94);
 
-  /* Settings window palette (dark) */
-  --gk-settings-bg: #111216;
-  --gk-settings-sidebar-bg: #15161b;
-  --gk-settings-card-bg: #181a20;
-  --gk-settings-border: rgba(255, 255, 255, 0.085);
-  --gk-settings-hover-bg: rgba(255, 255, 255, 0.05);
-  --gk-settings-active-bg: rgba(255, 255, 255, 0.09);
-  --gk-settings-seg-bg: rgba(255, 255, 255, 0.045);
-  --gk-settings-seg-active-bg: rgba(255, 255, 255, 0.14);
-  --gk-settings-input-bg: #111216;
-  --gk-settings-button-bg: rgba(255, 255, 255, 0.07);
-  --gk-settings-button-hover: rgba(255, 255, 255, 0.12);
-  --gk-settings-toggle-on-bg: #3b82f6;
-  --gk-settings-toggle-thumb-bg: #ffffff;
+  /* Settings window palette (deep pure obsidian — monochrome luxury) */
+  --gk-settings-bg: #0c0c0f;
+  --gk-settings-sidebar-bg: #111115;
+  --gk-settings-card-bg: #16161b;
+  --gk-settings-border: rgba(255, 255, 255, 0.075);
+  --gk-settings-hover-bg: rgba(255, 255, 255, 0.045);
+  --gk-settings-active-bg: rgba(255, 255, 255, 0.085);
+  --gk-settings-seg-bg: rgba(255, 255, 255, 0.04);
+  --gk-settings-seg-active-bg: rgba(255, 255, 255, 0.13);
+  --gk-settings-input-bg: #0c0c0f;
+  --gk-settings-button-bg: rgba(255, 255, 255, 0.065);
+  --gk-settings-button-hover: rgba(255, 255, 255, 0.11);
+  --gk-settings-toggle-on-bg: #f4f4f5;
+  --gk-settings-toggle-thumb-bg: rgba(244, 244, 245, 0.85);
+  --gk-settings-toggle-thumb-on-bg: #0c0c0f;
 
   --gk-accent: #60cdff;
   --gk-accent-secondary: #94a3b8;
@@ -243,85 +247,90 @@
   --gk-spinner-stroke: 1.5px;
 }
 
-/* §3.2 Light theme (calm neutral opal/porcelain matte frost — zero glossy glare) */
+/* §3.2 Light theme (warm frosted alabaster / porcelain ceramic glass — zero glare) */
 [data-theme='light'] {
-  --gk-text-primary: rgba(15, 23, 42, 0.95);
-  --gk-text-placeholder: rgba(30, 41, 59, 0.84);
-  --gk-text-ghost: rgba(51, 65, 85, 0.38);
-  --gk-text-chip-title: rgba(15, 23, 42, 0.95);
-  --gk-text-unmatched: rgba(30, 41, 59, 0.78);
-  --gk-text-chip-sub: rgba(51, 65, 85, 0.92);
-  --gk-text-muted: rgba(51, 65, 85, 0.88);
-  --gk-match-color: #090d16;
+  --gk-text-primary: rgba(18, 18, 22, 0.95);
+  --gk-text-placeholder: rgba(39, 39, 46, 0.78);
+  --gk-text-ghost: rgba(63, 63, 74, 0.36);
+  --gk-text-chip-title: rgba(18, 18, 22, 0.95);
+  --gk-text-unmatched: rgba(39, 39, 46, 0.76);
+  --gk-text-chip-sub: rgba(58, 60, 70, 0.9);
+  --gk-text-muted: rgba(63, 66, 78, 0.86);
+  --gk-match-color: #09090b;
   --gk-match-bg: transparent;
   --gk-match-glow: none;
   --gk-text-shadow: none;
-  --gk-icon-color: rgba(51, 65, 85, 0.74);
-  --gk-icon-color-active: rgba(15, 23, 42, 0.95);
+  --gk-icon-color: rgba(39, 39, 46, 0.72);
+  --gk-icon-color-active: rgba(18, 18, 22, 0.95);
   --gk-icon-drop-shadow: none;
 
-  --gk-tint: rgba(250, 251, 254, 0.7);
-  --gk-flyout-tint: rgba(247, 249, 253, 0.78);
-  --gk-backdrop: blur(36px) saturate(148%);
-  --gk-flyout-backdrop: blur(36px) saturate(145%);
-  --gk-snapshot-boost: saturate(142%) brightness(1.04);
+  --gk-tint: rgba(252, 252, 253, 0.74);
+  --gk-flyout-tint: rgba(250, 250, 252, 0.8);
+  --gk-backdrop: blur(40px) saturate(135%);
+  --gk-flyout-backdrop: blur(40px) saturate(132%);
+  --gk-snapshot-boost: saturate(132%) brightness(1.03);
 
-  --gk-rim: linear-gradient(180deg, rgba(15, 23, 42, 0.08) 0%, rgba(15, 23, 42, 0.13) 100%);
-  --gk-rim-focus: linear-gradient(180deg, rgba(15, 23, 42, 0.13) 0%, rgba(15, 23, 42, 0.2) 100%);
-  --gk-rim-solid: rgba(15, 23, 42, 0.11);
-  --gk-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --gk-rim: linear-gradient(180deg, rgba(15, 23, 42, 0.065) 0%, rgba(15, 23, 42, 0.11) 100%);
+  --gk-rim-focus: linear-gradient(180deg, rgba(15, 23, 42, 0.11) 0%, rgba(15, 23, 42, 0.18) 100%);
+  --gk-rim-solid: rgba(15, 23, 42, 0.1);
+  --gk-inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   --gk-sheen: none;
   --gk-noise-opacity: 0;
   --gk-shadow:
-    0 22px 54px -14px rgba(15, 23, 42, 0.18), 0 6px 18px -4px rgba(15, 23, 42, 0.09),
-    0 0 0 1px rgba(15, 23, 42, 0.07);
+    0 24px 60px -14px rgba(15, 23, 42, 0.16), 0 8px 20px -4px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(15, 23, 42, 0.055);
   --gk-flyout-shadow:
-    0 18px 46px -12px rgba(15, 23, 42, 0.16), 0 6px 16px -4px rgba(15, 23, 42, 0.08),
-    0 0 0 1px rgba(15, 23, 42, 0.07);
-  --gk-solid-bg: #f6f7f9;
+    0 20px 50px -12px rgba(15, 23, 42, 0.14), 0 6px 18px -4px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(15, 23, 42, 0.055);
+  --gk-solid-bg: #f7f7f9;
 
-  --gk-surface-chip: rgba(255, 255, 255, 0.56);
-  --gk-surface-chip-hover: rgba(255, 255, 255, 0.76);
-  --gk-surface-chip-active: rgba(255, 255, 255, 0.88);
-  --gk-chip-border: rgba(15, 23, 42, 0.09);
-  --gk-counter-bg: rgba(15, 23, 42, 0.08);
-  --gk-pill-inverted-bg: #11131a;
-  --gk-pill-inverted-fg: #ffffff;
+  --gk-surface-chip: rgba(255, 255, 255, 0.58);
+  --gk-surface-chip-hover: rgba(255, 255, 255, 0.78);
+  --gk-surface-chip-active: rgba(255, 255, 255, 0.9);
+  --gk-chip-border: rgba(15, 23, 42, 0.075);
+  --gk-counter-bg: rgba(15, 23, 42, 0.07);
+  --gk-pill-inverted-bg: #18181b;
+  --gk-pill-inverted-fg: #fafafa;
+  --gk-pill-inverted-border: transparent;
   --gk-surface-flyout: transparent;
-  --gk-surface-row-hover: rgba(255, 255, 255, 0.42);
-  --gk-surface-row-selected: rgba(255, 255, 255, 0.66);
-  --gk-row-selected-border: rgba(15, 23, 42, 0.08);
-  --gk-surface-footer: rgba(255, 255, 255, 0.24);
-  --gk-divider: rgba(15, 23, 42, 0.09);
-  --gk-kbd-bg: rgba(255, 255, 255, 0.84);
-  --gk-kbd-border: rgba(15, 23, 42, 0.13);
-  --gk-kbd-shadow: 0 1px 1px rgba(15, 23, 42, 0.05);
-  --gk-selection-bg: rgba(15, 23, 42, 0.14);
-  --gk-scrollbar-thumb: rgba(15, 23, 42, 0.18);
-  --gk-scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
+  --gk-surface-row-hover: rgba(255, 255, 255, 0.45);
+  --gk-surface-row-selected: rgba(255, 255, 255, 0.82);
+  --gk-row-selected-border: rgba(15, 23, 42, 0.055);
+  --gk-row-selected-shadow:
+    0 2px 8px -2px rgba(15, 23, 42, 0.07), inset 0 0 0 1px rgba(15, 23, 42, 0.055);
+  --gk-surface-footer: rgba(15, 23, 42, 0.025);
+  --gk-divider: rgba(15, 23, 42, 0.07);
+  --gk-kbd-bg: rgba(255, 255, 255, 0.78);
+  --gk-kbd-border: rgba(15, 23, 42, 0.1);
+  --gk-kbd-shadow: 0 1px 1px rgba(15, 23, 42, 0.04);
+  --gk-selection-bg: rgba(15, 23, 42, 0.13);
+  --gk-scrollbar-thumb: rgba(15, 23, 42, 0.16);
+  --gk-scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
 
-  --gk-tile-mono-bg: rgba(255, 255, 255, 0.84);
-  --gk-tile-mono-fg: rgba(15, 23, 42, 0.9);
-  --gk-tile-mono-border: rgba(15, 23, 42, 0.09);
-  --gk-tile-top-highlight: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --gk-tile-mono-bg: rgba(15, 23, 42, 0.045);
+  --gk-tile-mono-bg-selected: #ffffff;
+  --gk-tile-mono-fg: rgba(18, 18, 22, 0.9);
+  --gk-tile-mono-border: transparent;
+  --gk-tile-top-highlight: none;
 
-  --gk-avatar-fallback-bg: rgba(15, 23, 42, 0.08);
-  --gk-avatar-fallback-text: rgba(15, 23, 42, 0.9);
+  --gk-avatar-fallback-bg: rgba(15, 23, 42, 0.075);
+  --gk-avatar-fallback-text: rgba(18, 18, 22, 0.9);
 
-  /* Settings window palette (light) */
-  --gk-settings-bg: #f6f7f9;
-  --gk-settings-sidebar-bg: #eff1f5;
+  /* Settings window palette (warm porcelain — monochrome luxury) */
+  --gk-settings-bg: #f7f7f9;
+  --gk-settings-sidebar-bg: #f0f1f4;
   --gk-settings-card-bg: #ffffff;
-  --gk-settings-border: rgba(15, 23, 42, 0.09);
-  --gk-settings-hover-bg: rgba(15, 23, 42, 0.045);
-  --gk-settings-active-bg: rgba(15, 23, 42, 0.075);
-  --gk-settings-seg-bg: rgba(15, 23, 42, 0.05);
+  --gk-settings-border: rgba(15, 23, 42, 0.08);
+  --gk-settings-hover-bg: rgba(15, 23, 42, 0.04);
+  --gk-settings-active-bg: rgba(15, 23, 42, 0.07);
+  --gk-settings-seg-bg: rgba(15, 23, 42, 0.045);
   --gk-settings-seg-active-bg: #ffffff;
   --gk-settings-input-bg: #ffffff;
-  --gk-settings-button-bg: rgba(15, 23, 42, 0.05);
-  --gk-settings-button-hover: rgba(15, 23, 42, 0.09);
-  --gk-settings-toggle-on-bg: #2563eb;
+  --gk-settings-button-bg: rgba(15, 23, 42, 0.045);
+  --gk-settings-button-hover: rgba(15, 23, 42, 0.085);
+  --gk-settings-toggle-on-bg: #18181b;
   --gk-settings-toggle-thumb-bg: #ffffff;
+  --gk-settings-toggle-thumb-on-bg: #ffffff;
 
   --gk-accent: #005fb8;
   --gk-accent-secondary: #475569;
@@ -368,6 +377,7 @@
   --gk-settings-button-hover: Highlight;
   --gk-settings-toggle-on-bg: Highlight;
   --gk-settings-toggle-thumb-bg: HighlightText;
+  --gk-settings-toggle-thumb-on-bg: HighlightText;
   --gk-backdrop: none;
   --gk-flyout-backdrop: none;
   --gk-sheen: none;
@@ -398,16 +408,19 @@
   --gk-counter-bg: Canvas;
   --gk-pill-inverted-bg: Highlight;
   --gk-pill-inverted-fg: HighlightText;
+  --gk-pill-inverted-border: CanvasText;
   --gk-surface-flyout: Canvas;
   --gk-surface-row-hover: Highlight;
   --gk-surface-row-selected: Highlight;
   --gk-row-selected-border: CanvasText;
+  --gk-row-selected-shadow: inset 0 0 0 1px CanvasText;
   --gk-surface-footer: Canvas;
   --gk-divider: CanvasText;
   --gk-kbd-bg: Canvas;
   --gk-kbd-border: CanvasText;
   --gk-kbd-shadow: none;
   --gk-tile-mono-bg: Canvas;
+  --gk-tile-mono-bg-selected: Canvas;
   --gk-tile-mono-fg: CanvasText;
   --gk-tile-mono-border: CanvasText;
   --gk-tile-top-highlight: none;
@@ -448,16 +461,19 @@
     --gk-counter-bg: Canvas;
     --gk-pill-inverted-bg: Highlight;
     --gk-pill-inverted-fg: HighlightText;
+    --gk-pill-inverted-border: CanvasText;
     --gk-surface-flyout: Canvas;
     --gk-surface-row-hover: Highlight;
     --gk-surface-row-selected: Highlight;
     --gk-row-selected-border: CanvasText;
+    --gk-row-selected-shadow: inset 0 0 0 1px CanvasText;
     --gk-surface-footer: Canvas;
     --gk-divider: CanvasText;
     --gk-kbd-bg: Canvas;
     --gk-kbd-border: CanvasText;
     --gk-kbd-shadow: none;
     --gk-tile-mono-bg: Canvas;
+    --gk-tile-mono-bg-selected: Canvas;
     --gk-tile-mono-fg: CanvasText;
     --gk-tile-mono-border: CanvasText;
     --gk-accent: Highlight;

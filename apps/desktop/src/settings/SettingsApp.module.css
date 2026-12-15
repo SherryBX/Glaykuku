@@ -355,6 +355,7 @@
 }
 
 .toggleChecked .toggleThumb {
+  background: var(--gk-settings-toggle-thumb-on-bg);
   transform: translate3d(var(--gk-settings-toggle-travel), 0, 0);
 }
 

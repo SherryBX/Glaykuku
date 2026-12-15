@@ -35,7 +35,10 @@
 }
 
 .tileImage {
-  padding: var(--gk-icon-img-inset);
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
 }
 
 .img {
