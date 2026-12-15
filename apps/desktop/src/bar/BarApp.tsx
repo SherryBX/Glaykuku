@@ -3,6 +3,7 @@ import { useSystemAppearance } from '../design/theme';
 import {
   executeAction,
   notifyBarReady,
+  refreshIndex,
   resetFrecency,
   resizeBar,
   type SearchAction,
@@ -29,9 +30,11 @@ export interface BarAppProps {
 }
 
 const SINGLE_ROW_WINDOW_HEIGHT = 136;
-const AVATAR_MENU_WINDOW_HEIGHT = 330;
+const AVATAR_MENU_WINDOW_HEIGHT = 370;
 const FLYOUT_WINDOW_HEIGHT = 360;
 const DETACHED_WINDOW_HEIGHT = 560;
+const PREF_DISPLAY_MODE_KEY = 'gk.displayMode';
+const PREF_THEME_KEY = 'gk.theme';
 
 export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -114,6 +117,22 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [avatarMenuOpen]);
+
+  useEffect(() => {
+    try {
+      const savedMode = window.localStorage.getItem(PREF_DISPLAY_MODE_KEY);
+      if (savedMode === 'panel' || savedMode === 'inline') {
+        setDisplayMode(savedMode);
+      }
+      const savedTheme = window.localStorage.getItem(PREF_THEME_KEY);
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        setActiveTheme(savedTheme);
+        document.documentElement.dataset['theme'] = savedTheme;
+      }
+    } catch {
+      // Ignore storage errors in sandboxed/headless environments.
+    }
+  }, [setDisplayMode]);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => {
@@ -223,10 +242,26 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
   }, [setFlyoutOpen]);
 
   const handleToggleDisplayMode = useCallback(() => {
-    setDisplayMode(displayMode === 'panel' ? 'inline' : 'panel');
+    const next = displayMode === 'panel' ? 'inline' : 'panel';
+    setDisplayMode(next);
+    try {
+      window.localStorage.setItem(PREF_DISPLAY_MODE_KEY, next);
+    } catch {
+      // Ignore storage errors.
+    }
     setAvatarMenuOpen(false);
     inputRef.current?.focus({ preventScroll: true });
   }, [displayMode, setDisplayMode]);
+
+  const handleExpandPanelMode = useCallback(() => {
+    setDisplayMode('panel');
+    try {
+      window.localStorage.setItem(PREF_DISPLAY_MODE_KEY, 'panel');
+    } catch {
+      // Ignore storage errors.
+    }
+    inputRef.current?.focus({ preventScroll: true });
+  }, [setDisplayMode]);
 
   const handleToggleTheme = useCallback(() => {
     const next = activeTheme === 'light' ? 'dark' : 'light';
@@ -234,9 +269,29 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
     if (typeof document !== 'undefined') {
       document.documentElement.dataset['theme'] = next;
     }
+    try {
+      window.localStorage.setItem(PREF_THEME_KEY, next);
+    } catch {
+      // Ignore storage errors.
+    }
     setAvatarMenuOpen(false);
     inputRef.current?.focus({ preventScroll: true });
   }, [activeTheme]);
+
+  const handleRefreshIndex = useCallback(() => {
+    setAvatarMenuOpen(false);
+    void refreshIndex()
+      .then(() => {
+        const current = useBarStore.getState().query;
+        if (current.trim().length > 0) {
+          dispatchSearchQuery(current);
+        }
+      })
+      .catch(() => {
+        // Ignore outside native Tauri shell.
+      });
+    inputRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const handleResetFrecency = useCallback(() => {
     setAvatarMenuOpen(false);
@@ -314,6 +369,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
       errorMessage={errorMessage}
       confirmDangerous={confirmDangerousKey !== null}
       onExecutePrimary={handleExecutePrimary}
+      onExpandPanel={handleExpandPanelMode}
     />
   ) : null;
 
@@ -327,6 +383,7 @@ export function BarApp({ avatarSrc, avatarSrc2x, displayName }: BarAppProps = {}
         theme={activeTheme}
         onToggleDisplayMode={handleToggleDisplayMode}
         onToggleTheme={handleToggleTheme}
+        onRefreshIndex={handleRefreshIndex}
         onResetFrecency={handleResetFrecency}
         onHideBar={() => {
           setAvatarMenuOpen(false);

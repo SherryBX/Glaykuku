@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { IconRef } from '../ipc/client';
 import styles from './ResultIcon.module.css';
 
@@ -201,11 +201,28 @@ function renderGlyphPaths(name: string): ReactNode {
 export function ResultIcon({ icon, size = 'chip', className }: ResultIconProps) {
   const sizeClass = size === 'panel' ? styles.sizePanel : styles.sizeChip;
   const glyphClass = size === 'panel' ? styles.glyphPanel : styles.glyphChip;
+  const iconUrl = icon?.kind === 'url' ? icon.url : null;
+  const [imgFailed, setImgFailed] = useState(false);
 
-  if (icon?.kind === 'url') {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [iconUrl]);
+
+  if (iconUrl && !imgFailed) {
     return (
-      <span className={[styles.tile, sizeClass, className].filter(Boolean).join(' ')}>
-        <img className={styles.img} src={icon.url} alt="" aria-hidden="true" draggable={false} />
+      <span
+        className={[styles.tile, styles.tileImage, sizeClass, className].filter(Boolean).join(' ')}
+      >
+        <img
+          className={styles.img}
+          src={iconUrl}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+          onError={() => {
+            setImgFailed(true);
+          }}
+        />
       </span>
     );
   }

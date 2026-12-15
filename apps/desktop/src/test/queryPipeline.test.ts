@@ -19,6 +19,7 @@ describe('M03-10 frontend query pipeline & stale-seq discard', () => {
     useBarStore.setState({
       query: '',
       seq: 0,
+      lastResultSeq: 0,
       results: [],
       selectedId: null,
       selectedIndex: 0,
@@ -94,6 +95,28 @@ describe('M03-10 frontend query pipeline & stale-seq discard', () => {
     expect(useBarStore.getState().selectedId).toBe('mock:b');
     expect(useBarStore.getState().selectedIndex).toBe(2);
     expect(useBarStore.getState().loading).toBe(false);
+  });
+
+  it('snaps selection back to #1 on a new keystroke seq without flashing loading immediately', () => {
+    const seq1 = useBarStore.getState().beginQuery('c');
+    expect(useBarStore.getState().loading).toBe(false);
+    useBarStore.getState().applyQueryResults({
+      seq: seq1,
+      items: [makeItem('apps:calc', '计算器'), makeItem('apps:chrome', 'Chrome')],
+      done: true,
+    });
+    expect(useBarStore.getState().selectedId).toBe('apps:calc');
+
+    // User types next character "ch" -> Chrome ranks #1, Calculator drops to #2
+    const seq2 = useBarStore.getState().beginQuery('ch');
+    expect(useBarStore.getState().loading).toBe(false);
+    useBarStore.getState().applyQueryResults({
+      seq: seq2,
+      items: [makeItem('apps:chrome', 'Chrome'), makeItem('apps:calc', '计算器')],
+      done: true,
+    });
+    expect(useBarStore.getState().selectedId).toBe('apps:chrome');
+    expect(useBarStore.getState().selectedIndex).toBe(0);
   });
 
   it('clears results immediately on empty input without invoking backend IPC', () => {

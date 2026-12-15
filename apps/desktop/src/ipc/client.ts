@@ -82,3 +82,7 @@ export async function startDragBar(): Promise<void> {
 export async function resetFrecency(): Promise<void> {
   await commands.resetFrecency();
 }
+
+export async function refreshIndex(): Promise<void> {
+  await commands.refreshIndex();
+}

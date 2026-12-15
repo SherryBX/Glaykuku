@@ -19,8 +19,10 @@
   --gk-avatar-radius: 50%;
   --gk-control-radius: 6px;
   --gk-chip-radius: 10px;
-  --gk-chip-max-ratio: 46%;
+  --gk-chip-max-ratio: 54%;
+  --gk-chip-sub-max: 92px;
   --gk-chip-icon: 20px;
+  --gk-icon-img-inset: 2px;
   --gk-chip-tile-size: 24px;
   --gk-chip-tile-icon: 13px;
   --gk-chip-tile-radius: 6px;

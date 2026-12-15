@@ -14,9 +14,9 @@ export interface ResultPanelProps {
 }
 
 /**
- * Optional Panel Mode result list (ADR-0003; disabled by default).
- * Shows at most 8 rows (48px row height, 8px selected row radius) when the user opts into Panel Mode
- * and the query is non-empty.
+ * Optional Panel Mode result list (ADR-0003).
+ * Caps visible rows strictly at 8 (`PANEL_MAX_ROWS`) and slides the window smoothly if the user
+ * navigates beyond the 8th candidate so all returned matches stay reachable via keyboard.
  */
 export function ResultPanel({
   results,
@@ -25,11 +25,14 @@ export function ResultPanel({
   onExecuteIndex,
 }: ResultPanelProps) {
   const t = useT();
-  const visibleRows = results.slice(0, PANEL_MAX_ROWS);
 
-  if (visibleRows.length === 0) {
+  if (results.length === 0) {
     return null;
   }
+
+  const maxStart = Math.max(0, results.length - PANEL_MAX_ROWS);
+  const windowStart = Math.max(0, Math.min(selectedIndex - PANEL_MAX_ROWS + 1, maxStart));
+  const visibleRows = results.slice(windowStart, windowStart + PANEL_MAX_ROWS);
 
   return (
     <div className={`${styles.panel ?? ''} gk-flyout-glass`.trim()} data-testid="gk-result-panel">
@@ -42,7 +45,8 @@ export function ResultPanel({
         role="listbox"
         aria-label={t('bar.resultsListLabel')}
       >
-        {visibleRows.map((item, idx) => {
+        {visibleRows.map((item, offset) => {
+          const idx = windowStart + offset;
           const isSelected = idx === selectedIndex;
           const rowCls = [styles.row, isSelected ? styles.rowSelected : undefined]
             .filter(Boolean)

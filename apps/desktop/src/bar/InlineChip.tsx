@@ -14,6 +14,7 @@ export interface InlineChipProps {
   errorMessage: string | null;
   confirmDangerous: boolean;
   onExecutePrimary?: () => void;
+  onExpandPanel?: () => void;
 }
 
 /**
@@ -48,6 +49,7 @@ export function InlineChip({
   errorMessage,
   confirmDangerous,
   onExecutePrimary,
+  onExpandPanel,
 }: InlineChipProps) {
   const t = useT();
   const locale = useBarStore((state) => state.locale);
@@ -83,33 +85,44 @@ export function InlineChip({
     const announcement = formatLiveAnnouncement(selected, selectedIndex, results.length, locale);
     return (
       <>
-        <button
-          key={selected.id}
-          type="button"
-          className={styles.chip}
-          data-testid="gk-inline-chip"
-          onClick={onExecutePrimary}
-          tabIndex={-1}
-        >
-          <ResultIcon icon={selected.icon} size="chip" />
-          <span className={styles.textGroup}>
-            <span className={styles.title} data-testid="gk-inline-chip-title">
-              <HighlightedText text={selected.title} matchIndices={selected.matchIndices} />
+        <div className={styles.chip} data-testid="gk-inline-chip">
+          <button
+            type="button"
+            className={styles.chipPrimary}
+            onClick={onExecutePrimary}
+            tabIndex={-1}
+          >
+            <ResultIcon icon={selected.icon} size="chip" />
+            <span className={styles.textGroup}>
+              <span className={styles.title} data-testid="gk-inline-chip-title">
+                <HighlightedText text={selected.title} matchIndices={selected.matchIndices} />
+              </span>
+              {selected.subtitle ? (
+                <span className={styles.subtitle}>· {selected.subtitle}</span>
+              ) : null}
             </span>
-            {selected.subtitle ? (
-              <span className={styles.subtitle}>· {selected.subtitle}</span>
-            ) : null}
-          </span>
-          <span
+          </button>
+          <button
+            type="button"
             className={`${styles.counter ?? ''} gk-tabular-nums`.trim()}
             data-testid="gk-inline-chip-counter"
+            title={t('bar.expandPanelHint')}
+            aria-label={t('bar.expandPanelHint')}
+            onClick={onExpandPanel}
+            tabIndex={-1}
           >
             {selectedIndex + 1}/{results.length}
-          </span>
-          <span className={styles.returnPill} aria-hidden="true">
+          </button>
+          <button
+            type="button"
+            className={styles.returnPill}
+            aria-hidden="true"
+            onClick={onExecutePrimary}
+            tabIndex={-1}
+          >
             ↵
-          </span>
-        </button>
+          </button>
+        </div>
         <span className={styles.srOnly} aria-live="polite" data-testid="gk-inline-live">
           {announcement}
         </span>

@@ -7,18 +7,20 @@ export interface AvatarMenuProps {
   theme: 'dark' | 'light';
   onToggleDisplayMode: () => void;
   onToggleTheme: () => void;
+  onRefreshIndex?: () => void;
   onResetFrecency: () => void;
   onHideBar: () => void;
 }
 
 /**
- * Native 12px Fluent profile menu opened from the borderless 34px right-side avatar.
+ * Native 14px Liquid Glass profile menu opened from the borderless 34px right-side avatar.
  */
 export function AvatarMenu({
   displayMode,
   theme,
   onToggleDisplayMode,
   onToggleTheme,
+  onRefreshIndex,
   onResetFrecency,
   onHideBar,
 }: AvatarMenuProps) {
@@ -99,6 +101,36 @@ export function AvatarMenu({
               </span>
             </button>
           </li>
+          {onRefreshIndex ? (
+            <li role="none">
+              <button
+                type="button"
+                role="menuitem"
+                className={styles.itemButton}
+                data-testid="gk-avatar-menu-refresh"
+                onClick={onRefreshIndex}
+              >
+                <span className={styles.itemLeading}>
+                  <svg
+                    className={styles.icon}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                    <path d="M16 16h5v5" />
+                  </svg>
+                  <span>{t('bar.menuRefreshApps')}</span>
+                </span>
+              </button>
+            </li>
+          ) : null}
           <li role="none">
             <button
               type="button"

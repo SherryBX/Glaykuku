@@ -24,7 +24,9 @@
   "bar.menuTheme": "外观主题",
   "bar.themeDark": "深色",
   "bar.themeLight": "浅色",
+  "bar.menuRefreshApps": "刷新应用列表",
   "bar.menuResetLearning": "重置排序学习",
   "bar.menuHide": "隐藏搜索栏",
+  "bar.expandPanelHint": "点击展开全部结果",
   "settings.title": "Glaykuku 设置"
 }

@@ -24,7 +24,9 @@
   "bar.menuTheme": "Appearance",
   "bar.themeDark": "Dark",
   "bar.themeLight": "Light",
+  "bar.menuRefreshApps": "Refresh apps",
   "bar.menuResetLearning": "Reset learning",
   "bar.menuHide": "Hide bar",
+  "bar.expandPanelHint": "Click to expand full results",
   "settings.title": "Glaykuku Settings"
 }

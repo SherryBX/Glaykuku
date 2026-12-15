@@ -2,12 +2,10 @@
   from {
     opacity: 0;
     transform: translate3d(var(--gk-chip-translate-x), 0, 0) scale(var(--gk-show-scale-from));
-    filter: blur(var(--gk-enter-blur));
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -82,6 +80,20 @@
   color: var(--gk-danger);
 }
 
+.chipPrimary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gk-chip-gap);
+  min-width: 0;
+  flex: 1 1 auto;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
 .textGroup {
   display: flex;
   align-items: baseline;
@@ -112,16 +124,25 @@
   flex-shrink: 0;
 }
 
+.textGroup .subtitle {
+  max-width: var(--gk-chip-sub-max);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 1;
+}
+
 .counter {
   font-family: var(--gk-font-small);
   font-size: var(--gk-font-size-counter);
   font-weight: var(--gk-font-weight-chip-title);
   color: var(--gk-text-chip-sub);
   background: var(--gk-counter-bg);
+  border: 0;
   border-radius: var(--gk-counter-radius);
   padding: var(--gk-counter-pad-y) var(--gk-counter-pad-x);
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .returnPill {
@@ -130,6 +151,8 @@
   justify-content: center;
   width: var(--gk-return-pill-size);
   height: var(--gk-return-pill-size);
+  padding: 0;
+  border: 0;
   border-radius: var(--gk-return-pill-radius);
   background: var(--gk-pill-inverted-bg);
   color: var(--gk-pill-inverted-fg);
@@ -138,6 +161,7 @@
   font-weight: var(--gk-font-weight-chip-title);
   line-height: 1;
   flex-shrink: 0;
+  cursor: pointer;
 }
 
 .dangerText {

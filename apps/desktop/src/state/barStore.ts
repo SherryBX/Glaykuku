@@ -8,6 +8,7 @@ export type ResultDisplayMode = 'inline' | 'panel';
 export interface BarState {
   query: string;
   seq: number;
+  lastResultSeq: number;
   results: SearchResultItem[];
   selectedId: string | null;
   selectedIndex: number;
@@ -24,6 +25,7 @@ export interface BarState {
   backdropKind: BackdropKind;
   backdropUrl: string | null;
   setQuery: (query: string) => void;
+  setLoading: (loading: boolean) => void;
   beginQuery: (text: string) => number;
   applyQueryResults: (payload: QueryResultsPayload) => boolean;
   setResults: (results: SearchResultItem[]) => void;
@@ -61,6 +63,7 @@ function resolveSelectionById(
 const initialState = {
   query: '',
   seq: 0,
+  lastResultSeq: 0,
   results: [] as SearchResultItem[],
   selectedId: null as string | null,
   selectedIndex: 0,
@@ -84,6 +87,9 @@ export const useBarStore = create<BarState>((set, get) => ({
   setQuery: (query) => {
     set({ query });
   },
+  setLoading: (loading) => {
+    set({ loading });
+  },
   beginQuery: (text) => {
     const nextSeq = get().seq + 1;
     const isEmpty = text.trim().length === 0;
@@ -91,6 +97,7 @@ export const useBarStore = create<BarState>((set, get) => ({
       set({
         query: text,
         seq: nextSeq,
+        lastResultSeq: nextSeq,
         results: [],
         selectedId: null,
         selectedIndex: 0,
@@ -104,10 +111,11 @@ export const useBarStore = create<BarState>((set, get) => ({
       });
       return nextSeq;
     }
+    // Keep existing results steady and avoid instant spinner flash; delayed timer activates
+    // loading only when a slow provider exceeds 150ms.
     set({
       query: text,
       seq: nextSeq,
-      loading: true,
       errorMessage: null,
       flyoutOpen: false,
       flyoutActionIndex: 0,
@@ -121,9 +129,16 @@ export const useBarStore = create<BarState>((set, get) => ({
     if (payload.seq < state.seq) {
       return false;
     }
-    const { selectedId, selectedIndex } = resolveSelectionById(payload.items, state.selectedId);
+    // Preserve user selection ONLY across incremental frames of the SAME query seq;
+    // on a brand-new keystroke seq, always snap selection cleanly to the #1 best match.
+    const sameSeq = payload.seq === state.lastResultSeq;
+    const { selectedId, selectedIndex } = resolveSelectionById(
+      payload.items,
+      sameSeq ? state.selectedId : null,
+    );
     set({
       seq: payload.seq,
+      lastResultSeq: payload.seq,
       results: payload.items,
       selectedId,
       selectedIndex,
@@ -208,6 +223,7 @@ export const useBarStore = create<BarState>((set, get) => ({
     set((state) => ({
       query: '',
       seq: state.seq + 1,
+      lastResultSeq: state.seq + 1,
       results: [],
       selectedId: null,
       selectedIndex: 0,
